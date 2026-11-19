@@ -1,0 +1,12 @@
+/* Preserve this order: later page styles refine the shared layouts. */
+@import "./storefront.css";
+@import "./admin.css";
+@import "./responsive.css";
+@import "./management-and-search.css";
+@import "./commerce.css";
+@import "./dashboard-and-orders.css";
+@import "./store-info.css";
+@import "./catalog-and-cart.css";
+@import "./home-and-content.css";
+@import "./account.css";
+@import "./collections-and-products.css";

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Plus, Search, Package, Pencil, Trash2 } from "lucide-react";
-import { api, money } from "../../api";
+import { api } from "../../lib/api";
+import { money } from "../../lib/money";
 import { Notice, ProductImage } from "../../components/StoreUI";
 
 export function ProductList() {

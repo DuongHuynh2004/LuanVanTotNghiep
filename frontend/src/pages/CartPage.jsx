@@ -10,10 +10,11 @@ import {
   ShoppingBag,
   Trash2,
 } from "lucide-react";
-import { Cart } from "../auth";
-import { api, money } from "../api";
+import { Cart } from "../contexts/storeContexts";
+import { api } from "../lib/api";
+import { money } from "../lib/money";
 import { ProductImage } from "../components/StoreUI";
-import { countCartProducts } from "../cartUtils";
+import { countCartProducts } from "../lib/cartUtils";
 
 export function CartPage() {
   const { cart, setCart } = useContext(Cart);

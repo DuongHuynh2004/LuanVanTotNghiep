@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { Eye, PackageCheck, ShoppingBag } from "lucide-react";
-import { api, money } from "../../api";
+import { api } from "../../lib/api";
+import { money } from "../../lib/money";
 import { Notice } from "../../components/StoreUI";
 import {
   AdminDialog,
@@ -10,25 +12,11 @@ import {
   useAdminList,
 } from "./AdminTools";
 
-const statuses = [
-  ["pending", "Chờ xử lý"],
-  ["processing", "Đang xử lý"],
-  ["shipped", "Đang giao"],
-  ["completed", "Hoàn tất"],
-  ["cancelled", "Đã hủy"],
-];
-
-const statusLabel = (status) =>
-  statuses.find(([value]) => value === status)?.[1] || status;
-
-const paymentStatusLabel = (status) =>
-  ({
-    unpaid: "Chưa thanh toán",
-    pending_verification: "Chờ xác nhận",
-    paid: "Đã thanh toán",
-    refund_pending: "Chờ hoàn tiền",
-    refunded: "Đã hoàn tiền",
-  })[status] || status;
+import {
+  orderStatusOptions,
+  orderStatusLabel,
+  paymentStatusLabel,
+} from "../../lib/orderStatus";
 
 const dateTimeLabel = (value) =>
   value
@@ -46,6 +34,30 @@ export function Orders() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const selectedId = selected?.id;
+
+  useEffect(() => {
+    let active = true;
+    async function syncOnFocus() {
+      list.refresh();
+      if (!selectedId || busy) return;
+      try {
+        const current = await api("/admin/orders/" + selectedId);
+        if (!active) return;
+        setSelected(current);
+        setNextStatus((value) =>
+          current.allowed_next_statuses.includes(value) ? value : "",
+        );
+      } catch (e) {
+        if (active) setError(e.message);
+      }
+    }
+    window.addEventListener("focus", syncOnFocus);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", syncOnFocus);
+    };
+  }, [selectedId, busy]);
 
   async function openOrder(order) {
     setError("");
@@ -54,7 +66,7 @@ export function Orders() {
     try {
       const details = await api("/admin/orders/" + order.id);
       setSelected(details);
-      setNextStatus(details.allowed_next_statuses[0] || "");
+      setNextStatus("");
       setNote("");
     } catch (e) {
       setError(e.message);
@@ -67,15 +79,18 @@ export function Orders() {
     if (!selected || !nextStatus) return;
     setBusy(true);
     setError("");
+    setMessage("");
     try {
       const updated = await api("/admin/orders/" + selected.id, {
         method: "PATCH",
         body: JSON.stringify({ status: nextStatus, note }),
       });
       setSelected(updated);
-      setNextStatus(updated.allowed_next_statuses[0] || "");
+      setNextStatus("");
       setNote("");
-      setMessage("Đã cập nhật trạng thái đơn hàng.");
+      setMessage(
+        `Đơn ${updated.order_code} đã chuyển sang ${orderStatusLabel(updated.status)}.`,
+      );
       list.refresh();
     } catch (e) {
       setError(e.message);
@@ -101,7 +116,7 @@ export function Orders() {
         <ListFilters
           list={list}
           placeholder="Tìm mã đơn, tên, email hoặc số điện thoại…"
-          statuses={statuses}
+          statuses={orderStatusOptions}
         />
         <Notice>{list.error}</Notice>
         {list.error.includes("create_orders.sql") && (
@@ -152,7 +167,7 @@ export function Orders() {
                       </td>
                       <td>
                         <span className={"badge " + order.status}>
-                          {statusLabel(order.status)}
+                          {orderStatusLabel(order.status)}
                         </span>
                       </td>
                       <td>{dateLabel(order.created_at)}</td>
@@ -204,6 +219,7 @@ export function Orders() {
               <Notice>{error}</Notice>
               <Notice>{message}</Notice>
               <div className="order-customer">
+                <b>Trạng thái hiện tại: {orderStatusLabel(selected.status)}</b>
                 <b>{selected.customer_name}</b>
                 <span>{selected.customer_email}</span>
                 <span>{selected.customer_phone}</span>
@@ -274,9 +290,9 @@ export function Orders() {
                   <div className="order-history-row" key={history.id}>
                     <span>
                       {history.old_status
-                        ? statusLabel(history.old_status) + " → "
+                        ? orderStatusLabel(history.old_status) + " → "
                         : ""}
-                      {statusLabel(history.new_status)}
+                      {orderStatusLabel(history.new_status)}
                     </span>
                     <small>
                       {dateTimeLabel(history.created_at)}
@@ -291,18 +307,37 @@ export function Orders() {
                   <p className="muted">Chưa có lịch sử cập nhật.</p>
                 )}
               </section>
+              {selected.status === "shipped" &&
+                selected.payment?.status !== "paid" && (
+                  <p>
+                    Đơn đang giao. Để hoàn tất, hãy xác nhận đã thu tiền trong{" "}
+                    <Link
+                      className="text-link"
+                      to={
+                        "/admin/payments?q=" +
+                        encodeURIComponent(selected.order_code)
+                      }
+                    >
+                      mục Thanh toán
+                    </Link>
+                    .
+                  </p>
+                )}
               {selected.allowed_next_statuses.length > 0 && (
                 <form className="order-update" onSubmit={updateStatus}>
                   <label className="field">
-                    Chuyển trạng thái từ {statusLabel(selected.status)}
+                    Chuyển trạng thái từ {orderStatusLabel(selected.status)}
                     <select
                       value={nextStatus}
                       required
                       onChange={(e) => setNextStatus(e.target.value)}
                     >
+                      <option value="" disabled>
+                        Chọn trạng thái mới
+                      </option>
                       {selected.allowed_next_statuses.map((status) => (
                         <option key={status} value={status}>
-                          {statusLabel(status)}
+                          {orderStatusLabel(status)}
                         </option>
                       ))}
                     </select>
@@ -316,7 +351,7 @@ export function Orders() {
                       onChange={(e) => setNote(e.target.value)}
                     />
                   </label>
-                  <button className="button" disabled={busy}>
+                  <button className="button" disabled={busy || !nextStatus}>
                     {busy ? "Đang lưu…" : "Cập nhật trạng thái"}
                   </button>
                 </form>

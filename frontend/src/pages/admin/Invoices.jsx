@@ -1,7 +1,9 @@
+import { PaymentSummary } from "../../components/AfterSales";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Printer, ReceiptText } from "lucide-react";
-import { api, money } from "../../api";
+import { api } from "../../lib/api";
+import { money } from "../../lib/money";
 import { Field } from "../../components/StoreUI";
 
 export function AdminInvoices() {
@@ -52,8 +54,8 @@ export function AdminInvoices() {
           </header>
           <h1>
             {invoice.document_type === "final"
-              ? "Phiếu mua hàng hoàn tất"
-              : "Biên nhận đặt hàng COD"}
+              ? "Hóa đơn bán hàng nội bộ"
+              : "Biên nhận đặt hàng"}
           </h1>
           {invoice.order.status === "cancelled" && (
             <p className="invoice-cancelled">
@@ -106,10 +108,11 @@ export function AdminInvoices() {
               <b>−{money(order.discount_amount)}</b>
             </p>
             <p className="invoice-grand-total">
-              <span>Tổng COD</span>
+              <span>Tổng đơn hàng</span>
               <b>{money(order.total)}</b>
             </p>
           </div>
+          <PaymentSummary order={order} />
           <p className="invoice-footnote">
             Đây là phiếu nội bộ xác nhận đơn hàng, không phải hóa đơn VAT.
           </p>
@@ -125,7 +128,7 @@ export function AdminInvoices() {
           <p className="eyebrow">BÁN HÀNG · CHỨNG TỪ</p>
           <h1>Quản lý phiếu mua hàng</h1>
           <p className="muted">
-            Biên nhận COD và phiếu nội bộ phát hành khi đơn hoàn tất.
+            Biên nhận đặt hàng và phiếu nội bộ phát hành khi đơn hoàn tất.
           </p>
         </div>
       </div>
@@ -146,7 +149,7 @@ export function AdminInvoices() {
             }}
           >
             <option value="">Tất cả loại phiếu</option>
-            <option value="receipt">Biên nhận COD</option>
+            <option value="receipt">Biên nhận đặt hàng</option>
             <option value="final">Phiếu hoàn tất</option>
           </select>
         </div>
@@ -184,7 +187,7 @@ export function AdminInvoices() {
                   <td>
                     {row.document_type === "final"
                       ? "Phiếu hoàn tất"
-                      : "Biên nhận COD"}
+                      : "Biên nhận đặt hàng"}
                   </td>
                   <td>{money(row.order.total)}</td>
                   <td>{new Date(row.issued_at).toLocaleDateString("vi-VN")}</td>

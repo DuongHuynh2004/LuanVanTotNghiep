@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Search, X } from "lucide-react";
-import { api } from "../../api";
+import { api } from "../../lib/api";
 
 export function useAdminList(resource) {
   const [params, setParams] = useSearchParams();

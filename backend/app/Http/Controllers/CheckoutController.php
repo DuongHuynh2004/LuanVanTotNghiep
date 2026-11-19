@@ -6,15 +6,17 @@ use App\Models\Invoice;
 use App\Models\Order;
 use App\Models\ProductVariant;
 use App\Models\PromotionRedemption;
+use App\Services\PromotionService;
 use App\Services\RouteDistanceService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 class CheckoutController extends Controller
 {
-    public function store(Request $request, RouteDistanceService $routes, PromotionController $promotions)
+    public function store(Request $request, RouteDistanceService $routes, PromotionService $promotions)
     {
         $this->ensureCommerceTables();
         $data = $request->validate([
@@ -23,17 +25,30 @@ class CheckoutController extends Controller
             'items.*.quantity' => 'required|integer|min:1|max:50',
             'customer_phone' => ['required', 'string', 'regex:/\A0[0-9]{9}\z/'],
             'shipping_address' => 'required|string|min:10|max:1000',
-            'latitude' => 'required|numeric|between:-90,90',
-            'longitude' => 'required|numeric|between:-180,180',
+            ...RouteDistanceService::POINT_RULES,
+            'quoted_shipping_fee' => 'sometimes|required|integer|min:0',
             'customer_note' => 'nullable|string|max:2000',
             'promotion_code' => 'nullable|string|max:40',
+            'demo_transfer' => 'sometimes|boolean',
+            'payment_method' => 'sometimes|required|in:cod,bank_transfer',
         ]);
-        $shipping = $routes->quote((float) $data['latitude'], (float) $data['longitude']);
+        $shipping = $routes->quote($data['shipping_address'], $data['point'] ?? null);
+        if (isset($data['quoted_shipping_fee']) && (int) $data['quoted_shipping_fee'] !== $shipping['shipping_fee']) {
+            throw ValidationException::withMessages(['shipping_address' => 'Phí giao hàng đã thay đổi. Vui lòng tính lại phí trước khi đặt hàng.']);
+        }
         $user = $request->user();
         $promotionCode = strtoupper(trim($data['promotion_code'] ?? ''));
 
         $order = DB::transaction(function () use ($data, $shipping, $user, $promotionCode, $promotions) {
+            $method = $data['payment_method'] ?? 'cod';
+            if ($method === 'bank_transfer' && empty($data['demo_transfer'])) {
+                $bank = DB::table('store_bank_account')->where('id', 1)->sharedLock()->first(['bank_name', 'account_number', 'account_holder']);
+                if (! $bank) {
+                    throw ValidationException::withMessages(['payment_method' => 'Cửa hàng chưa cấu hình tài khoản nhận tiền. Vui lòng chọn COD.']);
+                }
+            }
             $requested = collect($data['items'])->keyBy('variant_id');
+            // Khóa theo cùng thứ tự để hai đơn mua chung biến thể không trừ cùng một lượng tồn.
             $variants = ProductVariant::query()
                 ->whereIn('id', $requested->keys())
                 ->orderBy('id')
@@ -48,31 +63,9 @@ class CheckoutController extends Controller
                 ]);
             }
 
-            $subtotalCents = 0;
-            foreach ($requested as $variantId => $item) {
-                $variant = $variants->get($variantId);
-                $product = $variant->product;
-                if (! $variant->is_active || ! $product || $product->status !== 'active') {
-                    throw ValidationException::withMessages([
-                        'items' => 'Một hoặc nhiều sản phẩm hiện không còn được bán.',
-                    ]);
-                }
-                if ($variant->stock < $item['quantity']) {
-                    throw ValidationException::withMessages([
-                        'items' => 'Sản phẩm '.$product->name.' không đủ tồn kho.',
-                    ]);
-                }
-                $subtotalCents += (int) round((float) $product->price * 100) * (int) $item['quantity'];
-                if ($subtotalCents > 999999999999) {
-                    throw ValidationException::withMessages([
-                        'items' => 'Tổng giá trị hàng vượt giới hạn lưu trữ của bảng đơn hàng.',
-                    ]);
-                }
-            }
-
-            $subtotal = $subtotalCents / 100;
+            $subtotal = $this->calculateSubtotal($requested, $variants);
             $promotion = $promotionCode
-                ? $promotions->findUsablePromotion($promotionCode, $subtotal, $user->id, true)
+                ? $promotions->findUsablePromotion($promotionCode, $subtotal, $user->id, lock: true)
                 : null;
             $discount = $promotion
                 ? $promotions->discount($promotion, $subtotal)
@@ -90,7 +83,7 @@ class CheckoutController extends Controller
                 'customer_name' => $user->name,
                 'customer_email' => $user->email,
                 'customer_phone' => $data['customer_phone'],
-                'shipping_address' => $data['shipping_address'].' | Vị trí giao: '.$shipping['latitude'].', '.$shipping['longitude'],
+                'shipping_address' => $data['shipping_address'],
                 'subtotal' => $subtotal,
                 'shipping_fee' => $shipping['shipping_fee'],
                 'shipping_distance_meters' => $shipping['distance_meters'],
@@ -100,34 +93,23 @@ class CheckoutController extends Controller
                 'customer_note' => $data['customer_note'] ?? null,
             ]);
             $order->payment()->create([
-                'method' => 'cod',
+                'method' => $method,
                 'status' => 'unpaid',
             ]);
 
-            foreach ($requested as $variantId => $item) {
-                $variant = $variants->get($variantId);
-                $product = $variant->product;
-                $quantity = (int) $item['quantity'];
-                $unitCents = (int) round((float) $product->price * 100);
-                $order->items()->create([
-                    'product_id' => $product->id,
-                    'product_variant_id' => $variant->id,
-                    'product_name' => $product->name,
-                    'sku' => $variant->sku,
-                    'size' => $variant->size,
-                    'color' => $variant->color,
-                    'unit_price' => $unitCents / 100,
-                    'quantity' => $quantity,
-                    'line_total' => ($unitCents * $quantity) / 100,
-                ]);
-                $variant->decrement('stock', $quantity);
+            if ($method === 'bank_transfer' && ! empty($data['demo_transfer'])) {
+                DB::table('demo_payments')->insert(['order_id' => $order->id, 'deadline' => now()->addHours(24)]);
             }
+            if (isset($bank)) {
+                DB::table('order_bank_accounts')->insert(['order_id' => $order->id, ...(array) $bank]);
+            }
+            $this->recordItemsAndReduceStock($order, $requested, $variants);
 
             $order->statusHistories()->create([
                 'changed_by_user_id' => $user->id,
                 'old_status' => null,
                 'new_status' => 'pending',
-                'note' => 'Khách hàng vừa đặt đơn COD.',
+                'note' => $method === 'cod' ? 'Khách hàng đặt đơn COD.' : 'Khách hàng đặt đơn chuyển khoản.',
                 'created_at' => now(),
             ]);
             Invoice::query()->create([
@@ -155,6 +137,55 @@ class CheckoutController extends Controller
             $order->load(['items', 'invoices']),
             201,
         );
+    }
+
+    private function calculateSubtotal(Collection $requested, Collection $variants): float
+    {
+        $subtotalCents = 0;
+        foreach ($requested as $variantId => $item) {
+            $variant = $variants->get($variantId);
+            $product = $variant->product;
+            if (! $variant->is_active || ! $product || $product->status !== 'active') {
+                throw ValidationException::withMessages([
+                    'items' => 'Một hoặc nhiều sản phẩm hiện không còn được bán.',
+                ]);
+            }
+            if ($variant->stock < $item['quantity']) {
+                throw ValidationException::withMessages([
+                    'items' => 'Sản phẩm '.$product->name.' không đủ tồn kho.',
+                ]);
+            }
+            $subtotalCents += (int) round((float) $product->price * 100) * (int) $item['quantity'];
+            if ($subtotalCents > 999999999999) {
+                throw ValidationException::withMessages([
+                    'items' => 'Tổng giá trị hàng vượt giới hạn lưu trữ của bảng đơn hàng.',
+                ]);
+            }
+        }
+
+        return $subtotalCents / 100;
+    }
+
+    private function recordItemsAndReduceStock(Order $order, Collection $requested, Collection $variants): void
+    {
+        foreach ($requested as $variantId => $item) {
+            $variant = $variants->get($variantId);
+            $product = $variant->product;
+            $quantity = (int) $item['quantity'];
+            $unitCents = (int) round((float) $product->price * 100);
+            $order->items()->create([
+                'product_id' => $product->id,
+                'product_variant_id' => $variant->id,
+                'product_name' => $product->name,
+                'sku' => $variant->sku,
+                'size' => $variant->size,
+                'color' => $variant->color,
+                'unit_price' => $unitCents / 100,
+                'quantity' => $quantity,
+                'line_total' => ($unitCents * $quantity) / 100,
+            ]);
+            $variant->decrement('stock', $quantity);
+        }
     }
 
     private function ensureCommerceTables(): void

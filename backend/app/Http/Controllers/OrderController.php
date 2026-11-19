@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Order;
 use App\Models\Invoice;
+use App\Models\Order;
 use App\Models\ProductVariant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +23,7 @@ class OrderController extends Controller
 
     public function index(Request $request)
     {
+        app(\App\Services\DemoPaymentService::class)->expireOrders();
         $this->ensureOrderTables();
 
         $data = $request->validate([
@@ -50,7 +51,7 @@ class OrderController extends Controller
             ->withQueryString()
             ->through(fn (Order $order) => [
                 ...$order->toArray(),
-                'allowed_next_statuses' => self::NEXT_STATUSES[$order->status] ?? [],
+                'allowed_next_statuses' => $this->allowedStatuses($order),
             ]);
 
         return $orders;
@@ -70,7 +71,7 @@ class OrderController extends Controller
 
         return $record->setAttribute(
             'allowed_next_statuses',
-            self::NEXT_STATUSES[$record->status] ?? [],
+            $this->allowedStatuses($record),
         );
     }
 
@@ -113,6 +114,12 @@ class OrderController extends Controller
                 ]);
             }
 
+            $payment = $lockedOrder->payment()->lockForUpdate()->first();
+            $lockedOrder->setRelation('payment', $payment);
+            $reason = $this->paymentRestriction($lockedOrder, $data['status']);
+            if ($reason !== null) {
+                throw ValidationException::withMessages(['status' => $reason]);
+            }
             $lockedOrder->status = $data['status'];
             if ($data['status'] === 'cancelled' && ! $lockedOrder->stock_restored_at) {
                 foreach ($lockedOrder->items()->get() as $item) {
@@ -169,8 +176,31 @@ class OrderController extends Controller
             'statusHistories.changedBy:id,name',
         ])->setAttribute(
             'allowed_next_statuses',
-            self::NEXT_STATUSES[$updated->status] ?? [],
+            $this->allowedStatuses($updated),
         );
+    }
+
+    private function allowedStatuses(Order $order): array
+    {
+        return array_values(array_filter(
+            self::NEXT_STATUSES[$order->status] ?? [],
+            fn (string $status) => $this->paymentRestriction($order, $status) === null,
+        ));
+    }
+
+    private function paymentRestriction(Order $order, string $status): ?string
+    {
+        $payment = $order->payment;
+        if ($status === 'cancelled' && $payment?->status === 'pending_verification') {
+            return 'Hãy đối soát giao dịch khách đã báo trước khi hủy đơn.';
+        }
+
+        $requiresPayment = $status === 'completed' || ($status === 'shipped' && $payment?->method === 'bank_transfer');
+        if ($requiresPayment && $payment?->status !== 'paid') {
+            return 'Cần xác nhận đã thu tiền trong mục Thanh toán trước khi chuyển trạng thái này.';
+        }
+
+        return null;
     }
 
     private function ensureOrderTables(): void

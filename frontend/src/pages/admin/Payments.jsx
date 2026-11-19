@@ -1,36 +1,27 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { CreditCard } from "lucide-react";
-import { api, money } from "../../api";
+import { BankSettings } from "../../components/AfterSales";
+import { api } from "../../lib/api";
+import { money } from "../../lib/money";
 import { Field, Notice } from "../../components/StoreUI";
 
-const statuses = [
-  ["unpaid", "Chưa thanh toán"],
-  ["pending_verification", "Chờ xác nhận"],
-  ["paid", "Đã thanh toán"],
-  ["refund_pending", "Chờ hoàn tiền"],
-  ["refunded", "Đã hoàn tiền"],
-];
-
-const orderStatusLabel = (status) =>
-  ({
-    pending: "Chờ xử lý",
-    processing: "Đang xử lý",
-    shipped: "Đang giao",
-    completed: "Hoàn tất",
-    cancelled: "Đã hủy",
-  })[status] || status;
+import { orderStatusLabel, paymentStatusOptions } from "../../lib/orderStatus";
 
 export function Payments() {
   const [result, setResult] = useState(null);
-  const [search, setSearch] = useState("");
+  const [params] = useSearchParams();
+  const [search, setSearch] = useState(params.get("q") || "");
   const [statusFilter, setStatusFilter] = useState("");
   const [methodFilter, setMethodFilter] = useState("");
   const [drafts, setDrafts] = useState({});
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [busyId, setBusyId] = useState(null);
+  const latestLoad = useRef(0);
 
   async function load(page = 1) {
+    const version = ++latestLoad.current;
     try {
       const params = new URLSearchParams({
         q: search,
@@ -38,15 +29,22 @@ export function Payments() {
         method: methodFilter,
         page: String(page),
       });
-      setResult(await api(`/admin/payments?${params}`));
+      const response = await api(`/admin/payments?${params}`);
+      if (version === latestLoad.current) setResult(response);
     } catch (e) {
-      setError(e.message);
+      if (version === latestLoad.current) setError(e.message);
     }
   }
 
   useEffect(() => {
     load();
   }, [search, statusFilter, methodFilter]);
+
+  useEffect(() => {
+    const refresh = () => load(result?.current_page || 1);
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, [search, statusFilter, methodFilter, result?.current_page]);
 
   function draftFor(payment) {
     return (
@@ -94,6 +92,7 @@ export function Payments() {
         </div>
       </div>
       <Notice>{error || message}</Notice>
+      <BankSettings />
       <section className="panel admin-table-panel">
         <div className="table-toolbar">
           <Field
@@ -107,7 +106,7 @@ export function Payments() {
             onChange={(event) => setStatusFilter(event.target.value)}
           >
             <option value="">Mọi trạng thái</option>
-            {statuses.map(([value, label]) => (
+            {paymentStatusOptions.map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
               </option>
@@ -157,7 +156,15 @@ export function Payments() {
                       </small>
                     </td>
                     <td>{payment.method === "cod" ? "COD" : "Chuyển khoản"}</td>
-                    <td>{money(payment.order.total)}</td>
+                    <td>
+                      {money(payment.order.total)}
+                      {Number(payment.order.returned_amount) > 0 && (
+                        <small className="cell-detail">
+                          Đã hoàn sau trả hàng:{" "}
+                          {money(payment.order.returned_amount)}
+                        </small>
+                      )}
+                    </td>
                     <td>{orderStatusLabel(payment.order.status)}</td>
                     <td>
                       <select
@@ -173,17 +180,28 @@ export function Payments() {
                           })
                         }
                       >
-                        {statuses.map(([value, label]) => (
-                          <option key={value} value={value}>
-                            {label}
-                          </option>
-                        ))}
+                        {paymentStatusOptions
+                          .filter(
+                            ([value]) =>
+                              value === payment.status ||
+                              payment.allowed_statuses.includes(value),
+                          )
+                          .map(([value, label]) => (
+                            <option key={value} value={value}>
+                              {label}
+                            </option>
+                          ))}
                       </select>
                     </td>
                     <td>
                       <input
                         aria-label={`Mã giao dịch ${payment.order.order_code}`}
                         maxLength={100}
+                        disabled={[
+                          "paid",
+                          "refund_pending",
+                          "refunded",
+                        ].includes(payment.status)}
                         value={draft.transaction_reference}
                         onChange={(event) =>
                           setDrafts({
@@ -201,6 +219,24 @@ export function Payments() {
                           {new Date(payment.paid_at).toLocaleString("vi-VN")}
                         </small>
                       )}
+                      {draft.status === "refunded" &&
+                        payment.status !== "refunded" && (
+                          <input
+                            aria-label="Mã giao dịch hoàn / phiếu chi"
+                            placeholder="Mã hoàn tiền / phiếu chi"
+                            maxLength={120}
+                            value={draft.refund_reference || ""}
+                            onChange={(e) =>
+                              setDrafts({
+                                ...drafts,
+                                [payment.id]: {
+                                  ...draft,
+                                  refund_reference: e.target.value,
+                                },
+                              })
+                            }
+                          />
+                        )}
                     </td>
                     <td>
                       <button

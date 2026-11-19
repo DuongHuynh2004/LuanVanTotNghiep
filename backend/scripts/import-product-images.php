@@ -67,6 +67,7 @@ $result = DB::transaction(function () use ($rows, $existing): array {
                 }
             }
             $result['updated'][] = $product->id;
+
             continue;
         }
         $data = [
@@ -79,6 +80,7 @@ $result = DB::transaction(function () use ($rows, $existing): array {
         $product = app(ProductController::class)->save($request);
         $result['created'][] = $product->id;
     }
+
     return $result;
 });
 file_put_contents(storage_path('app/product-import-result.json'), json_encode($result, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));

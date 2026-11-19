@@ -57,8 +57,9 @@ class StoreTest extends TestCase
         $this->actingAs($this->account('admin'));
         $sku = 'test-'.uniqid();
         $payload = ['name' => 'Áo kiểm thử', 'description' => 'Cotton', 'price' => 299000, 'has_size' => true, 'has_color' => true, 'status' => 'active', 'images' => [['image_path' => 'https://example.com/product.jpg']], 'variants' => [['size' => 'M', 'color' => 'Mint', 'sku' => $sku, 'stock' => 10, 'is_active' => true]]];
+        $payload['images'][0]['color'] = 'Mint';
         $id = $this->postJson('/api/admin/products', $payload)->assertCreated()->assertJsonPath('variants.0.stock', 10)->json('id');
-        $this->getJson('/api/products/'.$id)->assertOk()->assertJsonPath('images.0.is_primary', 1);
+        $this->getJson('/api/products/'.$id)->assertOk()->assertJsonPath('images.0.is_primary', 1)->assertJsonPath('images.0.color', 'Mint');
         $payload['price'] = 350000;
         $payload['variants'][0]['stock'] = 5;
         $this->putJson('/api/admin/products/'.$id, $payload)->assertOk()->assertJsonPath('price', '350000.00')->assertJsonPath('variants.0.stock', 5);

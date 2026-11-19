@@ -19,7 +19,8 @@ class CategoryTest extends TestCase
         }
         $admin = User::create(['name' => 'Admin test', 'email' => uniqid().'@example.test', 'password' => 'Password123']);
         $admin->role = 'admin';
-        $admin->save(); $admin->refresh();
+        $admin->save();
+        $admin->refresh();
         $this->getJson('/api/admin/categories')->assertUnauthorized();
         $this->actingAs($admin);
         $data = ['name' => 'Áo thun', 'slug' => 'ao-test-'.uniqid(), 'status' => 'active', 'sort_order' => 1];
@@ -42,4 +43,3 @@ class CategoryTest extends TestCase
         $this->assertDatabaseMissing('categories', ['id' => $category]);
     }
 }
-

@@ -1,0 +1,278 @@
+.store-info-page {
+  color: #26332e;
+}
+.store-info-hero {
+  padding: clamp(52px, 8vw, 104px) max(7%, calc((100% - 1120px) / 2));
+  background:
+    radial-gradient(ellipse at 82% 18%, #d7eee4 0, transparent 38%),
+    linear-gradient(120deg, #f3f7f2, #eaf3ed);
+}
+.store-info-hero h1 {
+  max-width: 850px;
+  margin-bottom: 20px;
+  font-size: clamp(38px, 6vw, 66px);
+  line-height: 1.15;
+  letter-spacing: -2px;
+}
+.store-info-hero > p:not(.eyebrow) {
+  max-width: 680px;
+  margin-bottom: 26px;
+  color: #5d6e65;
+  font-size: 18px;
+  line-height: 1.8;
+}
+.contact-hero {
+  padding-bottom: 58px;
+}
+.info-content-section {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 78px 6%;
+}
+.info-section-heading {
+  max-width: 720px;
+  margin-bottom: 34px;
+}
+.info-section-heading h2,
+.info-callout h2 {
+  margin: 0;
+  font-size: clamp(28px, 4vw, 42px);
+  line-height: 1.35;
+  letter-spacing: -1px;
+}
+.about-values,
+.home-experience-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.about-values article,
+.home-experience-grid article {
+  padding: 27px;
+  border: 1px solid var(--line);
+  background: #fff;
+}
+.info-icon {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 20px;
+  place-items: center;
+  color: #315d49;
+  background: #e9f4ed;
+}
+.about-values h3,
+.home-experience-grid h3 {
+  margin-bottom: 10px;
+  font-size: 19px;
+}
+.about-values p,
+.home-experience-grid p {
+  margin-bottom: 0;
+  color: #64736a;
+  font-size: 15px;
+  line-height: 1.8;
+}
+.info-callout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 58px 7%;
+  background: #edf4ee;
+}
+.info-callout h2 {
+  max-width: 690px;
+}
+.contact-card-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(280px, 0.9fr);
+  gap: 24px;
+  max-width: 1060px;
+  margin: 0 auto;
+  padding: 68px 6% 90px;
+}
+.contact-card,
+.contact-help {
+  padding: 32px;
+  border: 1px solid var(--line);
+  background: #fff;
+}
+.contact-card h2,
+.contact-help h2 {
+  font-size: 25px;
+}
+.contact-card > p:not(.eyebrow),
+.contact-help li {
+  color: #64736a;
+  font-size: 15px;
+  line-height: 1.8;
+}
+.contact-email {
+  display: block;
+  margin: 18px 0 24px;
+  color: #285d46;
+  font-size: 20px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.contact-help ul {
+  display: grid;
+  gap: 12px;
+  padding-left: 22px;
+  margin-bottom: 28px;
+}
+.privacy-hero {
+  padding-bottom: 60px;
+}
+.policy-content {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 52px 6% 90px;
+}
+.policy-content section {
+  padding: 24px 0;
+  border-bottom: 1px solid var(--line);
+}
+.policy-content h2 {
+  margin-bottom: 12px;
+  color: #294d3d;
+  font-size: 22px;
+  letter-spacing: -0.3px;
+}
+.policy-content p,
+.policy-content li {
+  color: #52635a;
+  font-size: 16px;
+  line-height: 1.9;
+}
+.policy-content p:last-child {
+  margin-bottom: 0;
+}
+.policy-content ul {
+  display: grid;
+  gap: 8px;
+  padding-left: 24px;
+}
+.policy-content a {
+  color: #285d46;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.home-experience {
+  padding-top: 40px;
+}
+.home-experience .info-section-heading {
+  max-width: 750px;
+}
+.home-info-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin-top: 26px;
+}
+footer {
+  font-size: 14px;
+}
+.commerce-page,
+.profile,
+.auth-form {
+  font-size: 15px;
+}
+.commerce-page > h1 {
+  font-size: clamp(30px, 4vw, 40px);
+}
+.commerce-page .eyebrow,
+.store-info-page .eyebrow {
+  font-size: 11px;
+}
+.commerce-page .commerce-summary > p {
+  font-size: 14px;
+}
+.commerce-page .cart-product {
+  font-size: 15px;
+}
+.commerce-page .cart-product small,
+.commerce-page .customer-order-card small,
+.commerce-page .order-item small,
+.commerce-page .invoice-paper td small {
+  font-size: 12px;
+}
+.commerce-page .commerce-message,
+.commerce-page .commerce-error,
+.commerce-page .shipping-quote {
+  font-size: 14px;
+}
+.commerce-page .promotion-card p,
+.commerce-page .promotion-card small {
+  font-size: 14px;
+}
+.commerce-page .order-item,
+.commerce-page .order-history > p,
+.commerce-page .invoice-links {
+  font-size: 14px;
+}
+.auth-form .field,
+.profile .field {
+  font-size: 14px;
+}
+.auth-form small {
+  font-size: 13px;
+}
+.profile aside > p:not(.eyebrow),
+.profile-nav {
+  font-size: 15px;
+}
+.profile .muted {
+  font-size: 14px;
+}
+.eyebrow {
+  font-size: 11px;
+}
+.search input {
+  font-size: 14px;
+}
+.hero-content .eyebrow {
+  font-size: 11px;
+}
+.hero-content > p:not(.eyebrow) {
+  font-size: 16px;
+}
+.hero-bottom {
+  font-size: 9px;
+}
+.hero-label {
+  font-size: 13px;
+}
+.collection span {
+  font-size: 12px;
+}
+.collection span:last-child {
+  font-size: 13px;
+}
+.empty {
+  font-size: 14px;
+}
+.description {
+  font-size: 15px;
+}
+.detail-note {
+  font-size: 14px;
+}
+.commerce-page .invoice-paper > p,
+.commerce-page .invoice-paper table {
+  font-size: 13px;
+}
+.commerce-page .invoice-paper > header small,
+.commerce-page .invoice-paper > header > span,
+.commerce-page .invoice-footnote {
+  font-size: 11px;
+}
+.commerce-page .invoice-paper > header {
+  position: static;
+  z-index: auto;
+  height: auto;
+  justify-content: space-between;
+  padding: 0 0 20px;
+  background: transparent;
+}

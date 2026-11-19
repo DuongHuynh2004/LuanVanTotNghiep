@@ -340,6 +340,7 @@ CREATE TABLE IF NOT EXISTS `product_images` (
   `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT,
   `product_id` bigint UNSIGNED NOT NULL,
   `image_path` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `color` varchar(50) DEFAULT NULL,
   `is_primary` tinyint(1) NOT NULL DEFAULT '0',
   `sort_order` int UNSIGNED NOT NULL DEFAULT '0',
   `created_at` timestamp NULL DEFAULT NULL,

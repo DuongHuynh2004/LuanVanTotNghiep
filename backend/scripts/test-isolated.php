@@ -27,23 +27,10 @@ try {
         $ddl = $pdo->query("SHOW CREATE TABLE `$source`.`$table`")->fetch(PDO::FETCH_NUM)[1];
         $pdo->exec($ddl);
     }
-    $sql = str_replace('USE `lumiq`;', "USE `$database`;", file_get_contents(__DIR__.'/../../database/add_categories.sql'));
-    // Verify first installation and safe re-import of exactly the delivered SQL.
-    for ($i = 0; $i < 2; $i++) {
-        $statement = $pdo->query($sql);
-        while ($statement->nextRowset()) {
-        }
-        $statement->closeCursor();
-    }
-    $imageColorSql = file_get_contents(__DIR__.'/../../database/add_product_image_color.sql');
-    for ($i = 0; $i < 2; $i++) {
-        foreach (explode(';', $imageColorSql) as $statement) {
-            if (trim($statement) !== '') {
-                $result = $pdo->query($statement);
-                $result->closeCursor();
-            }
-        }
-    }
+    // Install commerce tables and their foreign keys against the empty catalog schema.
+    $pdo->exec(file_get_contents(__DIR__.'/../database/create_orders.sql'));
+    $pdo->exec(file_get_contents(__DIR__.'/../database/after_sales.sql'));
+    $pdo->exec(file_get_contents(__DIR__.'/../database/demo_payments.sql'));
     putenv('DB_DATABASE='.$database);
     putenv('APP_ENV=testing');
     putenv('SESSION_DRIVER=array');

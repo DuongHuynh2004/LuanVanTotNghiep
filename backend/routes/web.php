@@ -5,12 +5,14 @@ use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\CustomerOrderController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\OrderController;
-use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\OtpController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PromotionController;
+use App\Http\Controllers\ReturnController;
 use App\Http\Controllers\ShippingController;
 use App\Http\Middleware\ActiveUser;
 use App\Http\Middleware\AdminOnly;
@@ -21,6 +23,7 @@ Route::pattern('category', '[0-9]+');
 Route::pattern('customer', '[0-9]+');
 
 Route::prefix('api')->group(function () {
+    Route::match(['get', 'post'], 'demo-transfer/{token}', [App\Http\Controllers\DemoPaymentController::class, 'transfer'])->where('token', '[a-f0-9]{64}')->middleware('throttle:60,1');
     Route::get('csrf', fn () => ['token' => csrf_token()]);
     Route::post('register', [AuthController::class, 'register'])->middleware('throttle:5,1,register');
     Route::post('login', [AuthController::class, 'login'])->middleware('throttle:5,1,login');
@@ -28,6 +31,7 @@ Route::prefix('api')->group(function () {
     Route::post('otp/verify', [OtpController::class, 'verify'])->middleware('throttle:10,1,otp-verify');
     Route::post('password/reset', [OtpController::class, 'resetPassword'])->middleware('throttle:5,1,password-reset');
     Route::get('products', [ProductController::class, 'index']);
+    Route::get('catalog/options', [ProductController::class, 'filterOptions']);
     Route::get('categories', [CategoryController::class, 'options']);
     Route::get('products/{product}', [ProductController::class, 'show']);
     Route::get('promotions', [PromotionController::class, 'index']);
@@ -35,14 +39,22 @@ Route::prefix('api')->group(function () {
         Route::get('me', fn (Request $r) => $r->user());
         Route::put('me', [AuthController::class, 'update']);
         Route::post('logout', [AuthController::class, 'logout']);
+        Route::match(['get', 'post'], 'my/orders/{order}/demo-payment', [App\Http\Controllers\DemoPaymentController::class, 'session'])->whereNumber('order');
         Route::get('my/orders', [CustomerOrderController::class, 'index']);
         Route::get('my/orders/{order}', [CustomerOrderController::class, 'show'])->whereNumber('order');
+        Route::get('payment-options', [PaymentController::class, 'bank']);
+        Route::post('my/orders/{order}/transfer', [PaymentController::class, 'reportTransfer'])->whereNumber('order');
+        Route::post('my/orders/{order}/returns', [ReturnController::class, 'create'])->whereNumber('order');
         Route::get('my/invoices/{invoice}', [CustomerOrderController::class, 'invoice'])->whereNumber('invoice');
         Route::post('shipping/quote', [ShippingController::class, 'quote'])->middleware('throttle:10,1,shipping-quote');
         Route::post('promotions/validate', [PromotionController::class, 'validateCode'])->middleware('throttle:10,1,promotion-validate');
         Route::post('checkout', [CheckoutController::class, 'store'])->middleware('throttle:5,1,checkout');
         Route::prefix('admin')->middleware(AdminOnly::class)->group(function () {
-            Route::get('dashboard', [ProductController::class, 'dashboard']);
+            Route::get('dashboard', DashboardController::class);
+            Route::put('bank-account', [PaymentController::class, 'saveBank']);
+            Route::get('returns', [ReturnController::class, 'index']);
+            Route::get('returns/{id}', [ReturnController::class, 'detail'])->whereNumber('id');
+            Route::patch('returns/{id}', [ReturnController::class, 'update'])->whereNumber('id');
             Route::get('orders', [OrderController::class, 'index']);
             Route::get('orders/{order}', [OrderController::class, 'show'])->whereNumber('order');
             Route::patch('orders/{order}', [OrderController::class, 'update'])->whereNumber('order');

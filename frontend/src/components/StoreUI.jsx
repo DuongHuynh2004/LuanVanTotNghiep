@@ -9,9 +9,8 @@ import {
   Package,
   ShoppingBasket,
 } from "lucide-react";
-import { Auth } from "../auth";
-import { Cart } from "../auth";
-import { countCartProducts } from "../cartUtils";
+import { Auth, Cart } from "../contexts/storeContexts";
+import { countCartProducts } from "../lib/cartUtils";
 
 export function Logo() {
   return (
@@ -39,13 +38,16 @@ export function Field({ label, ...props }) {
 }
 
 export function ProductImage({ product }) {
-  return product.images?.[0] ? (
+  const [failedPaths, setFailedPaths] = useState([]);
+  const image = product.images?.find(
+    ({ image_path }) => image_path && !failedPaths.includes(image_path),
+  );
+  return image ? (
     <img
-      src={product.images[0].image_path}
+      key={image.image_path}
+      src={image.image_path}
       alt={product.name}
-      onError={(e) => {
-        e.currentTarget.style.display = "none";
-      }}
+      onError={() => setFailedPaths((paths) => [...paths, image.image_path])}
     />
   ) : (
     <div className="image-placeholder">

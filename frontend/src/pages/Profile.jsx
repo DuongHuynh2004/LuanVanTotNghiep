@@ -9,8 +9,8 @@ import {
   ShieldCheck,
   UserRound,
 } from "lucide-react";
-import { Auth } from "../auth";
-import { api } from "../api";
+import { Auth } from "../contexts/storeContexts";
+import { api } from "../lib/api";
 import { Notice, Field } from "../components/StoreUI";
 
 export function Profile() {

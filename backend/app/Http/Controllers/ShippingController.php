@@ -11,10 +11,9 @@ class ShippingController extends Controller
     {
         $data = $request->validate([
             'shipping_address' => 'required|string|min:10|max:1000',
-            'latitude' => 'required|numeric|between:-90,90',
-            'longitude' => 'required|numeric|between:-180,180',
+            ...RouteDistanceService::POINT_RULES,
         ]);
 
-        return $routes->quote((float) $data['latitude'], (float) $data['longitude']);
+        return $routes->quote($data['shipping_address'], $data['point'] ?? null);
     }
 }

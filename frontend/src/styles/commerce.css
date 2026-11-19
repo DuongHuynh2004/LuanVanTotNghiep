@@ -1,0 +1,501 @@
+.cart-header-link > span {
+  position: absolute;
+  top: -4px;
+  right: -5px;
+  display: grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  background: #527b65;
+  font-size: 10px;
+}
+.cart-add-button {
+  width: 100%;
+  margin-top: 16px;
+}
+.commerce-page > h1 {
+  margin: 8px 0 25px;
+}
+.commerce-page .muted {
+  max-width: 750px;
+  margin: -12px 0 25px;
+  line-height: 1.7;
+}
+.commerce-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  align-items: start;
+  gap: 30px;
+  margin-top: 24px;
+}
+.cart-list,
+.commerce-summary,
+.checkout-form,
+.admin-table-panel,
+.promotion-admin-form {
+  padding: 24px;
+  border: 1px solid var(--line);
+  background: #fff;
+}
+.cart-row {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) 42px;
+  gap: 18px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+}
+.cart-row:first-child {
+  padding-top: 0;
+}
+.cart-image {
+  height: 130px;
+  background: #edf1ec;
+}
+.cart-image img {
+  height: 100%;
+  object-fit: cover;
+}
+.cart-product {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+}
+.cart-product small,
+.order-item small,
+.invoice-paper td small {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 10px;
+}
+.cart-remove {
+  align-self: start;
+}
+.commerce-summary {
+  position: sticky;
+  top: 100px;
+}
+.commerce-summary h2,
+.checkout-form h2,
+.cart-list h2 {
+  margin-top: 0;
+  font-size: 18px;
+}
+.commerce-summary > p {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 11px;
+}
+.commerce-summary > p > :last-child {
+  text-align: right;
+}
+.commerce-summary > .button {
+  width: 100%;
+  margin: 15px 0;
+}
+.commerce-summary > .text-link {
+  display: block;
+  text-align: center;
+}
+.checkout-form {
+  display: grid;
+  gap: 13px;
+}
+.checkout-form .form-grid {
+  gap: 0 16px;
+}
+.field textarea {
+  width: 100%;
+  resize: vertical;
+  padding: 12px;
+  border: 1px solid var(--line);
+  color: var(--dark);
+  font: inherit;
+}
+.checkout-form > .button {
+  justify-self: start;
+}
+.shipping-quote {
+  margin: 0;
+  padding: 12px;
+  background: #edf4ed;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.checkout-address-note {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.checkout-address-note {
+  margin-top: 7px;
+}
+.shipping-quote p {
+  margin: 0;
+}
+.shipping-quote a {
+  display: inline-block;
+  margin-top: 7px;
+  color: #315d49;
+  text-decoration: underline;
+}
+.promo-entry {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+}
+.promo-entry .field {
+  margin: 0;
+  min-width: 0;
+  flex: 1;
+}
+.promo-entry .button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.promo-entry .field input,
+.promo-entry .button {
+  box-sizing: border-box;
+  height: 44px;
+  min-height: 44px;
+  margin: 0;
+}
+.checkout-total {
+  color: #274c3c;
+  font-size: 13px !important;
+}
+.commerce-message {
+  padding: 13px 16px;
+  margin: 15px 0;
+  background: #eef4ed;
+  font-size: 12px;
+}
+.commerce-message.error,
+.commerce-error {
+  color: #9c4338;
+  background: #fbefed;
+}
+.commerce-error {
+  padding: 5px;
+}
+.promotion-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+.promotion-card {
+  padding: 24px;
+  border: 1px solid var(--line);
+  background: #f7faf6;
+}
+.promotion-card h2 {
+  margin: 10px 0;
+  font-size: 20px;
+}
+.promotion-card p,
+.promotion-card small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+.promotion-card > strong {
+  display: inline-block;
+  margin: 9px 0;
+  padding: 8px 12px;
+  border: 1px dashed #7c9a83;
+  letter-spacing: 1.5px;
+}
+.order-list {
+  display: grid;
+  gap: 12px;
+}
+.customer-order-card {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 25px;
+  padding: 20px;
+  border: 1px solid var(--line);
+}
+.customer-order-card > div {
+  display: grid;
+  gap: 7px;
+}
+.customer-order-card small {
+  color: var(--muted);
+  font-size: 10px;
+}
+.order-detail-layout {
+  grid-template-columns: minmax(0, 1fr) 360px;
+}
+.order-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+}
+.order-history {
+  margin-top: 25px;
+}
+.order-history > p {
+  display: grid;
+  gap: 5px;
+  padding: 12px;
+  border-left: 2px solid #7d9a83;
+  background: #f5f8f4;
+  font-size: 11px;
+}
+.order-history small {
+  color: var(--muted);
+}
+.invoice-links {
+  display: grid;
+  gap: 10px;
+  margin-top: 20px;
+  font-size: 11px;
+}
+.invoice-links a {
+  color: #416b52;
+  text-decoration: underline;
+}
+.invoice-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+}
+.invoice-paper {
+  width: min(850px, 100%);
+  margin: 0 auto;
+  padding: 48px;
+  border: 1px solid var(--line);
+  background: #fff;
+}
+.invoice-paper > header {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 20px;
+}
+.invoice-paper > header div {
+  display: grid;
+  gap: 5px;
+  letter-spacing: 2px;
+}
+.invoice-paper > header small,
+.invoice-paper > header > span,
+.invoice-footnote {
+  color: var(--muted);
+  font-size: 9px;
+}
+.invoice-paper h1 {
+  margin-top: 25px;
+  font-size: 23px;
+}
+.invoice-paper > p {
+  font-size: 11px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.invoice-paper table {
+  width: 100%;
+  margin-top: 24px;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 11px;
+}
+.invoice-paper th,
+.invoice-paper td {
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--line);
+}
+.invoice-totals {
+  width: min(330px, 100%);
+  margin: 20px 0 0 auto;
+}
+.invoice-totals p {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  font-size: 11px;
+}
+.invoice-grand-total {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 14px !important;
+}
+.invoice-footnote {
+  margin-top: 28px;
+  text-align: center;
+}
+.invoice-cancelled {
+  padding: 10px;
+  color: #983d35;
+  border: 1px solid #d89c96;
+  text-align: center;
+  letter-spacing: 1px;
+}
+.promotion-admin-form {
+  margin-bottom: 20px;
+}
+.promotion-admin-form h2,
+.admin-table-panel h2 {
+  margin-top: 0;
+  font-size: 18px;
+}
+.promotion-active {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.promotion-active input {
+  width: auto;
+  accent-color: #528469;
+}
+.admin-table-panel {
+  overflow: hidden;
+}
+.admin-table-panel .section-heading {
+  margin-bottom: 16px;
+}
+.admin-table-panel .table-wrap {
+  overflow: auto;
+}
+.admin-table-panel table {
+  min-width: 760px;
+}
+.admin-table-panel td > button {
+  margin-right: 10px;
+}
+.admin-invoice-view {
+  max-width: 100%;
+}
+@media (max-width: 800px) {
+  .commerce-layout,
+  .order-detail-layout {
+    grid-template-columns: 1fr;
+  }
+  .commerce-summary {
+    position: static;
+  }
+  .checkout-layout .commerce-summary {
+    order: -1;
+  }
+  .cart-list,
+  .commerce-summary,
+  .checkout-form,
+  .admin-table-panel,
+  .promotion-admin-form {
+    padding: 17px;
+  }
+  .invoice-paper {
+    padding: 24px;
+  }
+}
+@media (max-width: 540px) {
+  .cart-row {
+    grid-template-columns: 78px minmax(0, 1fr) 32px;
+    gap: 10px;
+  }
+  .cart-image {
+    height: 100px;
+  }
+  .customer-order-card {
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+  }
+  .customer-order-card > strong {
+    grid-column: 1 / -1;
+  }
+  .invoice-paper {
+    padding: 17px 12px;
+  }
+  .invoice-paper > header {
+    flex-direction: column;
+  }
+  .invoice-paper table {
+    font-size: 9px;
+  }
+  .invoice-paper th,
+  .invoice-paper td {
+    padding: 8px 4px;
+  }
+}
+@media print {
+  @page {
+    margin: 15mm;
+  }
+  body * {
+    visibility: hidden !important;
+  }
+  .invoice-paper,
+  .invoice-paper * {
+    visibility: visible !important;
+  }
+  .invoice-paper {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    padding: 0;
+    border: 0;
+  }
+}
+.payment-methods {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid #ced8d2;
+}
+.order-history-entry .return-action {
+  margin-top: 0.5rem;
+}
+.after-sales {
+  scroll-margin-top: 7rem;
+}
+.payment-methods legend,
+.after-sales h3 {
+  font-weight: 700;
+}
+.payment-methods label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bank-settings summary,
+.after-sales summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 12px 0;
+}
+.bank-settings {
+  margin-bottom: 16px;
+}
+.settlement-summary,
+.after-sales,
+.transfer-instructions {
+  padding: 16px 0;
+  border-top: 1px solid #d6dfda;
+}
+.settlement-summary p,
+.after-sales p,
+.transfer-instructions p {
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+
+.demo-payment-page .commerce-summary { position: static; margin-bottom: 24px; }
+.demo-qr-panel > img { display: block; width: 180px; max-width: 100%; height: auto; margin: 12px auto; }
+.demo-qr-panel > button:disabled { opacity: 0.45; cursor: not-allowed; }

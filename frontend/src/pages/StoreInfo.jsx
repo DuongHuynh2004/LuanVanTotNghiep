@@ -180,9 +180,9 @@ export function PrivacyPolicy() {
             cục bộ của trình duyệt để tiếp tục mua sắm trên thiết bị đó.
           </p>
           <p>
-            Khi tính phí giao hàng, địa chỉ nhận hàng được gửi tới Google Routes
-            API để tra cứu quãng đường. Thông tin này chỉ được gửi khi bạn yêu
-            cầu báo giá hoặc đặt hàng và chức năng được cấu hình.
+            Khi tính phí giao hàng, Photon tra cứu địa chỉ nhận hàng và OSRM
+            tính quãng đường giao. Thông tin này chỉ được gửi khi bạn yêu cầu
+            báo giá hoặc đặt hàng và chức năng được cấu hình.
           </p>
         </section>
         <section>

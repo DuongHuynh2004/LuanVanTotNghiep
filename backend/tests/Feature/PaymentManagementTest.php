@@ -40,6 +40,13 @@ class PaymentManagementTest extends TestCase
             'status' => 'unpaid',
         ]);
 
+        $orderUrl = '/api/admin/orders/'.$order->id;
+        $this->actingAs($admin)->patchJson($orderUrl, ['status' => 'shipped'])
+            ->assertOk()->assertJsonPath('allowed_next_statuses', []);
+        $this->getJson($orderUrl)->assertOk()->assertJsonPath('allowed_next_statuses', []);
+        $this->patchJson($orderUrl, ['status' => 'completed'])->assertUnprocessable();
+        $this->assertSame('shipped', $order->fresh()->status);
+
         $this->actingAs($admin)
             ->patchJson('/api/admin/payments/'.$payment->id, [
                 'status' => 'paid',
@@ -54,6 +61,11 @@ class PaymentManagementTest extends TestCase
             ->getJson('/api/admin/payments?q='.urlencode($order->order_code))
             ->assertOk()
             ->assertJsonPath('data.0.order.order_code', $order->order_code);
+        $this->getJson($orderUrl)->assertOk()->assertJsonPath('allowed_next_statuses', ['completed']);
+        $this->patchJson($orderUrl, ['status' => 'completed'])->assertOk()->assertJsonPath('status', 'completed');
+        $this->getJson('/api/admin/orders?q='.$order->order_code)->assertOk()->assertJsonPath('data.0.status', 'completed');
+        $this->getJson('/api/admin/payments?q='.$order->order_code)->assertOk()->assertJsonPath('data.0.order.status', 'completed');
+        $this->assertSame(1, $order->invoices()->where('document_type', 'final')->count());
     }
 
     public function test_payment_cannot_be_marked_refunded_before_order_cancellation(): void

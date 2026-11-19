@@ -8,7 +8,7 @@ import {
   UnlockKeyhole,
   RotateCcw,
 } from "lucide-react";
-import { api } from "../../api";
+import { api } from "../../lib/api";
 import { Field, Notice } from "../../components/StoreUI";
 import {
   useAdminList,

@@ -41,6 +41,7 @@ return [
             '801/2 Phạm Thế Hiển, Phường Chánh Hưng, Thành phố Hồ Chí Minh, Việt Nam',
         ),
         'origin_latitude' => 10.7437859,
+        'geocoding_url' => env('DELIVERY_GEOCODING_URL', 'https://photon.komoot.io/api/'),
         'origin_longitude' => 106.6740334,
         'maximum_distance_km' => (int) env('DELIVERY_MAX_DISTANCE_KM', 40),
         'shipping_rate_per_km' => (int) env('SHIPPING_RATE_PER_KM', 5000),

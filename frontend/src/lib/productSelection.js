@@ -1,3 +1,15 @@
+export function imageIndexForColor(images, color) {
+  const normalize = (value) =>
+    (value ?? "").trim().normalize("NFC").toLocaleLowerCase("vi");
+  const selectedColor = normalize(color);
+  if (!selectedColor) return 0;
+  const match = images.findIndex(
+    (image) => normalize(image.color) === selectedColor,
+  );
+  if (match >= 0) return match;
+  return images.findIndex((image) => !image.color);
+}
+
 export function matchingVariant(product, color, size) {
   return product.variants.find(
     (v) =>

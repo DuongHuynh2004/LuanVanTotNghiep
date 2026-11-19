@@ -9,6 +9,12 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Order extends Model
 {
+    public function getShippingAddressAttribute(?string $value): ?string
+    {
+        // Older orders stored the delivery pin at the end of the written address.
+        return $value === null ? null : preg_replace('/\s*\|\s*Vị trí giao:\s*[-+\d.eE]+\s*,\s*[-+\d.eE]+\s*$/iu', '', $value);
+    }
+
     protected $fillable = [
         'order_code',
         'user_id',
@@ -58,6 +64,11 @@ class Order extends Model
     public function payment(): HasOne
     {
         return $this->hasOne(Payment::class);
+    }
+
+    public function returns(): HasMany
+    {
+        return $this->hasMany(OrderReturn::class)->orderByDesc('id');
     }
 
     public function promotionRedemption(): HasOne

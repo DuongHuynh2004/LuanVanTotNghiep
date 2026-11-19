@@ -1,13 +1,19 @@
-import { useContext, useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { Auth, Cart } from "../auth";
-import { api, money } from "../api";
-import { Field } from "../components/StoreUI";
 import { DeliveryMap } from "../components/DeliveryMap";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Auth, Cart } from "../contexts/storeContexts";
+import { api } from "../lib/api";
+import { money } from "../lib/money";
+import { Field } from "../components/StoreUI";
 
 export function Checkout() {
   const { user } = useContext(Auth);
   const { cart, setCart } = useContext(Cart);
+  const buyNowItem = useLocation().state?.buyNowItem;
+  const items = useMemo(
+    () => (buyNowItem ? [buyNowItem] : cart),
+    [buyNowItem, cart],
+  );
   const navigate = useNavigate();
   const [products, setProducts] = useState({});
   const [error, setError] = useState("");
@@ -17,11 +23,12 @@ export function Checkout() {
   const [point, setPoint] = useState(null);
   const quoteVersion = useRef(0);
   function changePoint(next) {
-    quoteVersion.current++;
     setPoint(next);
+    quoteVersion.current++;
     setShipping(null);
   }
   const [promoCode, setPromoCode] = useState("");
+  const [method, setMethod] = useState("cod");
   const [promotion, setPromotion] = useState(null);
   const [promoMessage, setPromoMessage] = useState("");
   const [phone, setPhone] = useState(user.phone || "");
@@ -30,7 +37,7 @@ export function Checkout() {
 
   useEffect(() => {
     let active = true;
-    const ids = [...new Set(cart.map((item) => item.productId))];
+    const ids = [...new Set(items.map((item) => item.productId))];
     Promise.all(ids.map((id) => api(`/products/${id}`)))
       .then((records) => {
         if (active)
@@ -40,9 +47,9 @@ export function Checkout() {
     return () => {
       active = false;
     };
-  }, [cart]);
+  }, [items]);
 
-  const rows = cart.map((item) => {
+  const rows = items.map((item) => {
     const product = products[item.productId];
     return {
       ...item,
@@ -58,7 +65,6 @@ export function Checkout() {
 
   async function quoteShipping() {
     const quotedAddress = address.trim();
-    if (!point) return;
     const version = ++quoteVersion.current;
     setError("");
     setShipping(null);
@@ -66,7 +72,10 @@ export function Checkout() {
     try {
       const quote = await api("/shipping/quote", {
         method: "POST",
-        body: JSON.stringify({ shipping_address: quotedAddress, ...point }),
+        body: JSON.stringify({
+          shipping_address: quotedAddress,
+          ...(point && { point }),
+        }),
       });
       if (quoteVersion.current === version) setShipping(quote);
     } catch (e) {
@@ -104,19 +113,27 @@ export function Checkout() {
       const order = await api("/checkout", {
         method: "POST",
         body: JSON.stringify({
-          items: cart.map(({ variantId, quantity }) => ({
+          items: items.map(({ variantId, quantity }) => ({
             variant_id: variantId,
             quantity,
           })),
           customer_phone: phone,
+          payment_method: method,
+          demo_transfer: method === "bank_transfer",
           shipping_address: address,
-          ...point,
+          ...(point && { point }),
+          quoted_shipping_fee: shipping.shipping_fee,
           customer_note: note,
           promotion_code: promotion?.code || "",
         }),
       });
-      setCart([]);
-      navigate(`/tai-khoan/don-hang/${order.id}`);
+      if (!buyNowItem) setCart([]);
+      if (method === "bank_transfer") {
+        try {
+          await api(`/my/orders/${order.id}/demo-payment`, { method: "POST" });
+        } catch {}
+        navigate(`/thanh-toan-mo-phong/${order.id}`, { replace: true });
+      } else navigate(`/tai-khoan/don-hang/${order.id}`, { replace: true });
     } catch (e) {
       setError(e.message);
       setShipping(null);
@@ -125,7 +142,7 @@ export function Checkout() {
     }
   }
 
-  if (!cart.length) {
+  if (!items.length) {
     return (
       <main className="section commerce-page">
         <h1>Thanh toán</h1>
@@ -142,8 +159,7 @@ export function Checkout() {
       <p className="eyebrow">LUMIQ · THANH TOÁN</p>
       <h1>Thông tin giao hàng</h1>
       <p className="muted">
-        Thanh toán khi nhận hàng (COD). Đơn hàng chỉ được tạo sau khi hệ thống
-        xác nhận tồn kho và phí giao hàng.
+        Đơn hàng được tạo sau khi hệ thống xác nhận tồn kho và phí giao hàng.
       </p>
       {error && (
         <p className="commerce-message error" role="alert">
@@ -176,9 +192,7 @@ export function Checkout() {
               value={address}
               onChange={(e) => {
                 setAddress(e.target.value);
-                setPoint(null);
-                quoteVersion.current++;
-                setShipping(null);
+                changePoint(null);
               }}
               required
             />
@@ -187,33 +201,15 @@ export function Checkout() {
               phố từ cửa hàng.
             </small>
           </label>
-          <DeliveryMap point={point} onChange={changePoint} address={address} />
+          <DeliveryMap address={address} point={point} onChange={changePoint} />
           <button
             className="button secondary"
             type="button"
             onClick={quoteShipping}
-            disabled={
-              address.trim().length < 10 || !point || shippingBusy || busy
-            }
+            disabled={address.trim().length < 10 || shippingBusy || busy}
           >
             {shippingBusy ? "Đang xác định tuyến đường…" : "Tính phí giao hàng"}
           </button>
-          {shipping && (
-            <div className="shipping-quote">
-              <p>
-                Địa chỉ nằm trong phạm vi giao hàng. Tuyến đường{" "}
-                {(shipping.distance_meters / 1000).toFixed(1)} km · Tính{" "}
-                {shipping.kilometers_charged} km × {money(shipping.rate_per_km)}{" "}
-                = <b>{money(shipping.shipping_fee)}</b>
-              </p>
-              <a href={shipping.map_url} target="_blank" rel="noreferrer">
-                Xem tuyến đường trên OpenStreetMap
-              </a>
-            </div>
-          )}
-          <small className="checkout-map-attribution">
-            Tọa độ được gửi tới dịch vụ OSRM để ước tính tuyến ô tô và phí giao.
-          </small>
           <label className="field">
             Ghi chú đơn hàng (không bắt buộc)
             <textarea
@@ -226,6 +222,27 @@ export function Checkout() {
         </div>
         <aside className="commerce-summary">
           <h2>Đơn hàng</h2>
+          <fieldset className="payment-methods">
+            <legend>Phương thức thanh toán</legend>
+            <label>
+              <input
+                type="radio"
+                name="payment_method"
+                checked={method === "cod"}
+                onChange={() => setMethod("cod")}
+              />{" "}
+              Thanh toán khi nhận hàng (COD)
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="payment_method"
+                checked={method === "bank_transfer"}
+                onChange={() => setMethod("bank_transfer")}
+              />{" "}
+              Chuyển khoản ngân hàng
+            </label>
+          </fieldset>
           {rows.map((row) => (
             <p key={row.variantId}>
               <span>
@@ -271,7 +288,7 @@ export function Checkout() {
             className="button"
             disabled={busy || !shipping || rows.some((row) => !row.variant)}
           >
-            {busy ? "Đang tạo đơn…" : "Đặt hàng COD"}
+            {busy ? "Đang tạo đơn…" : "Đặt hàng"}
           </button>
           <Link className="text-link" to="/gio-hang">
             Quay lại giỏ hàng

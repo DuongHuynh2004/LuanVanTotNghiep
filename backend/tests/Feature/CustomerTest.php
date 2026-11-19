@@ -14,7 +14,8 @@ class CustomerTest extends TestCase
     {
         $admin = User::create(['name' => 'Admin test', 'email' => uniqid().'@example.test', 'password' => 'Password123']);
         $admin->role = 'admin';
-        $admin->save(); $admin->refresh();
+        $admin->save();
+        $admin->refresh();
         $this->actingAs($admin);
         $data = ['name' => 'Khách hàng test', 'email' => uniqid().'@example.test', 'phone' => '0901234567', 'password' => 'Password123', 'password_confirmation' => 'Password123', 'status' => 'active', 'role' => 'admin'];
         $id = $this->postJson('/api/admin/customers', $data)->assertCreated()->assertJsonPath('role', 'customer')->assertJsonMissingPath('password')->json('id');
@@ -39,4 +40,3 @@ class CustomerTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $id, 'deleted_at' => null]);
     }
 }
-

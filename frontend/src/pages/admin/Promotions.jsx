@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Plus, Tag } from "lucide-react";
-import { api } from "../../api";
+import { api } from "../../lib/api";
 import { Field, Notice } from "../../components/StoreUI";
 
 const emptyForm = {

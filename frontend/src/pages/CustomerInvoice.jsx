@@ -1,7 +1,9 @@
+import { PaymentSummary } from "../components/AfterSales";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Printer } from "lucide-react";
-import { api, money } from "../api";
+import { api } from "../lib/api";
+import { money } from "../lib/money";
 
 export function CustomerInvoice() {
   const { id } = useParams();
@@ -55,8 +57,8 @@ export function CustomerInvoice() {
         </header>
         <h1>
           {invoice.document_type === "final"
-            ? "Phiếu mua hàng hoàn tất"
-            : "Biên nhận đặt hàng COD"}
+            ? "Hóa đơn bán hàng nội bộ"
+            : "Biên nhận đặt hàng"}
         </h1>
         {invoice.order.status === "cancelled" && (
           <p className="invoice-cancelled">
@@ -120,10 +122,11 @@ export function CustomerInvoice() {
             <b>−{money(order.discount_amount)}</b>
           </p>
           <p className="invoice-grand-total">
-            <span>Tổng thanh toán COD</span>
+            <span>Tổng đơn hàng</span>
             <b>{money(order.total)}</b>
           </p>
         </div>
+        <PaymentSummary order={order} />
         <p className="invoice-footnote">
           Phiếu xác nhận giao dịch nội bộ. Đây không phải hóa đơn giá trị gia
           tăng (VAT).

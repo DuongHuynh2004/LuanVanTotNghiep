@@ -1,31 +1,44 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, PackageCheck } from "lucide-react";
-import { api, money } from "../api";
+import { api } from "../lib/api";
+import { money } from "../lib/money";
+import { PaymentSummary, ReturnForm } from "../components/AfterSales";
 
-const statuses = {
-  pending: "Chờ xử lý",
-  processing: "Đang xử lý",
-  shipped: "Đang giao",
-  completed: "Hoàn tất",
-  cancelled: "Đã hủy",
-};
+import { orderStatusLabel } from "../lib/orderStatus";
 
 function documentName(type) {
-  return type === "final"
-    ? "Phiếu mua hàng hoàn tất"
-    : "Biên nhận đặt hàng COD";
+  return type === "final" ? "Phiếu mua hàng hoàn tất" : "Biên nhận đặt hàng";
 }
 
 export function CustomerOrders() {
   const { id } = useParams();
+  return <OrderPage key={id ?? "history"} id={id} />;
+}
+
+function OrderPage({ id }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
+  const [transferError, setTransferError] = useState("");
+  const [reporting, setReporting] = useState(false);
+  async function refresh() {
+    setData(await api(`/my/orders/${id}`));
+  }
+  async function report() {
+    setReporting(true);
+    setTransferError("");
+    try {
+      await api(`/my/orders/${id}/transfer`, { method: "POST" });
+      await refresh();
+    } catch (e) {
+      setTransferError(e.message);
+    } finally {
+      setReporting(false);
+    }
+  }
 
   useEffect(() => {
     let active = true;
-    setData(null);
-    setError("");
     api(id ? `/my/orders/${id}` : "/my/orders")
       .then((result) => active && setData(result))
       .catch((e) => active && setError(e.message));
@@ -79,7 +92,7 @@ export function CustomerOrders() {
             <p className="eyebrow">CHI TIẾT ĐƠN HÀNG</p>
             <h1>{data.order_code}</h1>
             <span className={`badge ${data.status}`}>
-              {statuses[data.status] || data.status}
+              {orderStatusLabel(data.status)}
             </span>
           </div>
           <span className="profile-heading-mark" aria-hidden="true">
@@ -103,11 +116,14 @@ export function CustomerOrders() {
                 <strong>{money(item.line_total)}</strong>
               </article>
             ))}
+            {(data.status !== "cancelled" || data.returns.length > 0) && (
+              <ReturnForm key={id} order={data} onRefresh={refresh} />
+            )}
             <div className="order-history">
               <h3>Lịch sử xử lý</h3>
               {data.status_histories.map((history) => (
                 <p key={history.id}>
-                  <b>{statuses[history.new_status] || history.new_status}</b>
+                  <b>{orderStatusLabel(history.new_status)}</b>
                   <small>
                     {new Date(history.created_at).toLocaleString("vi-VN")}
                   </small>
@@ -136,17 +152,59 @@ export function CustomerOrders() {
               <b>−{money(data.discount_amount)}</b>
             </p>
             <p className="checkout-total">
-              <strong>Tổng COD</strong>
+              <strong>Tổng đơn hàng</strong>
               <strong>{money(data.total)}</strong>
             </p>
             <p>
               <span>Địa chỉ</span>
               <span>{data.shipping_address}</span>
             </p>
-            <p>
-              <span>Thanh toán</span>
-              <span>Tiền mặt khi nhận (COD)</span>
-            </p>
+            <PaymentSummary order={data} />
+            {data.is_demo_payment &&
+              data.status !== "cancelled" &&
+              data.payment?.status === "unpaid" && (
+                <Link className="button" to={`/thanh-toan-mo-phong/${data.id}`}>
+                  Tiếp tục thanh toán mô phỏng
+                </Link>
+              )}
+            {!data.is_demo_payment &&
+              data.payment?.method === "bank_transfer" &&
+              data.status !== "cancelled" &&
+              ["unpaid", "pending_verification"].includes(
+                data.payment.status,
+              ) && (
+                <section className="transfer-instructions">
+                  <h3>Thông tin chuyển khoản</h3>
+                  {data.bank ? (
+                    <>
+                      <p>
+                        {data.bank.bank_name} ·{" "}
+                        <b>{data.bank.account_number}</b>
+                      </p>
+                      <p>{data.bank.account_holder}</p>
+                      <p>Số tiền: {money(data.total)}</p>
+                      <p>
+                        Nội dung: <b>{data.order_code}</b>
+                      </p>
+                    </>
+                  ) : (
+                    <p>
+                      Liên hệ cửa hàng để nhận thông tin chuyển khoản cho đơn
+                      này.
+                    </p>
+                  )}
+                  {data.payment.status === "unpaid" && (
+                    <button
+                      className="button secondary"
+                      disabled={reporting}
+                      onClick={report}
+                    >
+                      Tôi đã chuyển khoản
+                    </button>
+                  )}
+                  <p role="status">{transferError}</p>
+                </section>
+              )}
             <div className="invoice-links">
               <h3>Phiếu mua hàng</h3>
               {data.invoices.map((invoice) => (
@@ -182,23 +240,34 @@ export function CustomerOrders() {
       ) : (
         <div className="order-list">
           {data.data.map((order) => (
-            <Link
-              className="customer-order-card"
-              key={order.id}
-              to={`/tai-khoan/don-hang/${order.id}`}
-            >
-              <div>
-                <b>{order.order_code}</b>
-                <small>
-                  {new Date(order.created_at).toLocaleString("vi-VN")} ·{" "}
-                  {order.items_count} sản phẩm
-                </small>
-              </div>
-              <span className={`badge ${order.status}`}>
-                {statuses[order.status] || order.status}
-              </span>
-              <strong>{money(order.total)}</strong>
-            </Link>
+            <article key={order.id} className="order-history-entry">
+              <Link
+                className="customer-order-card"
+                to={`/tai-khoan/don-hang/${order.id}`}
+              >
+                <div>
+                  <b>{order.order_code}</b>
+                  <small>
+                    {new Date(order.created_at).toLocaleString("vi-VN")} ·{" "}
+                    {order.items_count} sản phẩm
+                  </small>
+                </div>
+                <span className={`badge ${order.status}`}>
+                  {orderStatusLabel(order.status)}
+                </span>
+                <strong>{money(order.total)}</strong>
+              </Link>
+              {(order.status !== "cancelled" || order.returns_count > 0) && (
+                <Link
+                  className="button secondary return-action"
+                  to={`/tai-khoan/don-hang/${order.id}#doi-tra`}
+                >
+                  {order.returns_count > 0
+                    ? "Xem đổi/trả hàng"
+                    : "Đổi/trả hàng"}
+                </Link>
+              )}
+            </article>
           ))}
         </div>
       )}

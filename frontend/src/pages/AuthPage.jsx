@@ -1,15 +1,21 @@
 import { useContext, useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
-import { Auth } from "../auth";
-import { api } from "../api";
+import { Auth } from "../contexts/storeContexts";
+import { api } from "../lib/api";
 import { Notice, Field } from "../components/StoreUI";
 
-export function AuthPage({ register = false, forgot = false, verify = false }) {
+const OTP_RESEND_DELAY_MS = 60_000;
+
+export function AuthPage({ mode = "login" }) {
+  const register = mode === "register";
+  const forgot = mode === "forgot";
+  const verify = mode === "verify";
   const { setUser } = useContext(Auth);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
+  const { state } = useLocation();
   const [step, setStep] = useState("details");
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
@@ -30,7 +36,7 @@ export function AuthPage({ register = false, forgot = false, verify = false }) {
         body: JSON.stringify({ email, purpose }),
       });
       setMessage(result.message);
-      setRetryAt(Date.now() + 60000);
+      setRetryAt(Date.now() + OTP_RESEND_DELAY_MS);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -71,7 +77,7 @@ export function AuthPage({ register = false, forgot = false, verify = false }) {
         }
         setEmail(values.email);
         setMessage(result.message);
-        setRetryAt(Date.now() + 60000);
+        setRetryAt(Date.now() + OTP_RESEND_DELAY_MS);
         setStep("otp");
       } else {
         const user = await api("/login", {
@@ -79,7 +85,14 @@ export function AuthPage({ register = false, forgot = false, verify = false }) {
           body: JSON.stringify(values),
         });
         setUser(user);
-        navigate(user.role === "admin" ? "/admin" : "/", { replace: true });
+        if (state?.checkout) {
+          navigate("/thanh-toan", {
+            replace: true,
+            state: { buyNowItem: state.buyNowItem },
+          });
+        } else {
+          navigate(user.role === "admin" ? "/admin" : "/", { replace: true });
+        }
       }
     } catch (e) {
       setError(e.message);

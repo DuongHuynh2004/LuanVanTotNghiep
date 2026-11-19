@@ -1,0 +1,296 @@
+.hero {
+  height: clamp(590px, 67vw, 760px);
+}
+.hero-image {
+  object-position: center 38%;
+}
+.hero-shade {
+  background: linear-gradient(
+    90deg,
+    rgba(8, 24, 18, 0.72),
+    rgba(11, 25, 20, 0.3) 56%,
+    rgba(11, 25, 20, 0.02)
+  );
+}
+.hero-content {
+  top: 19%;
+  left: 8%;
+  max-width: min(760px, 78%);
+}
+.hero-content .eyebrow {
+  margin-bottom: 22px;
+  letter-spacing: 3.5px;
+}
+.hero h1 {
+  max-width: 760px;
+  margin-bottom: 18px;
+  font-size: clamp(76px, 9.2vw, 132px);
+  line-height: 0.99;
+  letter-spacing: -7px;
+}
+.hero-content > p:not(.eyebrow) {
+  margin-bottom: 24px;
+  font-size: 17px;
+}
+.hero-content .button {
+  min-height: 54px;
+  gap: 20px;
+  padding: 15px 22px;
+  font-size: 15px;
+}
+.hero-bottom {
+  bottom: 30px;
+  left: 8%;
+}
+.brand-strip {
+  min-height: 72px;
+  align-items: center;
+  padding: 18px 8%;
+  color: #355444;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 2px;
+}
+.brand-strip span {
+  justify-content: center;
+  flex: 1;
+}
+.brand-strip span + span {
+  border-left: 1px solid #d5e0d8;
+}
+#collections.section {
+  padding-top: 82px;
+  padding-bottom: 55px;
+}
+#collections .section-heading {
+  align-items: end;
+}
+#collections .section-heading .eyebrow {
+  margin-bottom: 13px;
+  letter-spacing: 2px;
+}
+#collections .section-heading h2 {
+  font-size: clamp(30px, 4vw, 46px);
+  letter-spacing: -1.7px;
+}
+#collections .section-heading .text-link {
+  margin-bottom: 5px;
+}
+.collection-grid {
+  gap: 18px;
+}
+.collection {
+  height: clamp(390px, 38vw, 520px);
+}
+.collection h3 {
+  font-size: clamp(25px, 3vw, 36px);
+  letter-spacing: -0.8px;
+}
+.collection > div {
+  bottom: 34px;
+  left: 34px;
+  right: 34px;
+}
+.collection span {
+  letter-spacing: 1.8px;
+}
+.collection span:last-child {
+  max-width: 220px;
+  margin-top: 24px;
+  padding-top: 13px;
+  border-top: 1px solid rgba(255, 255, 255, 0.55);
+}
+.catalog-home {
+  padding-top: 45px;
+  padding-bottom: 75px;
+}
+.story > div:last-child {
+  align-self: center;
+}
+.story h2 {
+  font-size: clamp(32px, 4vw, 48px);
+  letter-spacing: -1.6px;
+}
+.story p:not(.eyebrow) {
+  margin: 0 0 22px;
+  font-size: 17px;
+}
+.membership {
+  min-height: 170px;
+  padding-top: 42px;
+  padding-bottom: 42px;
+}
+.membership h2 {
+  margin-bottom: 0;
+  font-size: clamp(25px, 3vw, 34px);
+}
+.membership .button {
+  gap: 18px;
+}
+@media (max-width: 800px) {
+  .hero {
+    height: 590px;
+  }
+  .hero-content {
+    top: 18%;
+    max-width: 84%;
+  }
+  .hero h1 {
+    font-size: clamp(66px, 10vw, 88px);
+    letter-spacing: -4px;
+  }
+  #collections.section {
+    padding-top: 58px;
+  }
+}
+@media (max-width: 600px) {
+  .hero {
+    height: 550px;
+  }
+  .hero-image {
+    object-position: 58% center;
+  }
+  .hero-shade {
+    background: linear-gradient(
+      90deg,
+      rgba(8, 24, 18, 0.72),
+      rgba(11, 25, 20, 0.28)
+    );
+  }
+  .hero-content {
+    top: 17%;
+    left: 7%;
+    max-width: 88%;
+  }
+  .hero-content .eyebrow {
+    margin-bottom: 18px;
+    font-size: 9px;
+    letter-spacing: 2px;
+  }
+  .hero h1 {
+    font-size: clamp(58px, 14vw, 76px);
+    letter-spacing: -3px;
+  }
+  .hero-content > p:not(.eyebrow) {
+    font-size: 15px;
+  }
+  .hero-bottom {
+    bottom: 23px;
+    left: 7%;
+  }
+  .brand-strip {
+    min-height: 58px;
+    gap: 0;
+    padding: 14px 3%;
+    font-size: 9px;
+    letter-spacing: 1px;
+  }
+  .brand-strip span {
+    text-align: center;
+  }
+  .brand-strip span:nth-child(2) {
+    display: flex;
+  }
+  .brand-strip span:last-child {
+    display: flex;
+  }
+  #collections.section {
+    padding-top: 48px;
+    padding-bottom: 35px;
+  }
+  #collections .section-heading {
+    align-items: flex-start;
+  }
+  #collections .section-heading h2 {
+    font-size: 27px;
+  }
+  #collections .section-heading .text-link {
+    margin-top: 27px;
+  }
+  .collection {
+    height: 360px;
+  }
+  .collection > div {
+    bottom: 24px;
+    left: 22px;
+    right: 22px;
+  }
+  .collection h3 {
+    font-size: 27px;
+  }
+  .catalog-home {
+    padding-top: 35px;
+    padding-bottom: 48px;
+  }
+  .story h2 {
+    font-size: 30px;
+  }
+  .membership {
+    gap: 18px;
+  }
+}
+
+@media (max-width: 800px) {
+  .about-values,
+  .home-experience-grid {
+    grid-template-columns: 1fr;
+  }
+  .contact-card-section {
+    grid-template-columns: 1fr;
+  }
+  .info-callout {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .home-info-links {
+    gap: 16px 22px;
+  }
+}
+@media (max-width: 600px) {
+  .store-info-hero {
+    padding: 54px 6%;
+  }
+  .store-info-hero h1 {
+    font-size: 38px;
+    letter-spacing: -1.3px;
+  }
+  .store-info-hero > p:not(.eyebrow) {
+    font-size: 16px;
+  }
+  .info-content-section {
+    padding: 54px 6%;
+  }
+  .about-values article,
+  .home-experience-grid article,
+  .contact-card,
+  .contact-help {
+    padding: 23px;
+  }
+  .contact-card-section {
+    padding: 40px 6% 60px;
+  }
+  .policy-content {
+    padding: 34px 6% 60px;
+  }
+  .policy-content h2 {
+    font-size: 20px;
+  }
+  .policy-content p,
+  .policy-content li {
+    font-size: 15px;
+  }
+  .home-info-links {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  footer {
+    grid-template-columns: 1fr 1fr;
+  }
+  .commerce-page .cart-row {
+    grid-template-columns: 82px minmax(0, 1fr) 34px;
+    gap: 12px;
+  }
+  .commerce-page .cart-image {
+    height: 110px;
+  }
+}

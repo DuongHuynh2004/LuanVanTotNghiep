@@ -37,7 +37,7 @@ class InvoiceController extends Controller
         abort_unless(Schema::hasTable('invoices'), 503, 'Chưa có bảng phiếu mua hàng.');
 
         return Invoice::query()
-            ->with(['order.customer:id,name,email,phone', 'order.items'])
+            ->with(['order.customer:id,name,email,phone', 'order.items', 'order.payment', 'order.returns'])
             ->findOrFail($invoice);
     }
 }

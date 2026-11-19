@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Plus, Pencil, Trash2, FolderTree } from "lucide-react";
-import { api } from "../../api";
+import { api } from "../../lib/api";
 import { Field, Notice } from "../../components/StoreUI";
 import {
   useAdminList,

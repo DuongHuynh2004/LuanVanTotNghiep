@@ -1,11 +1,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  imageIndexForColor,
   matchingVariant,
   quantityInput,
   committedQuantity,
-} from "./productSelection.js";
-import { countCartProducts } from "./cartUtils.js";
+} from "../src/lib/productSelection.js";
+import { countCartProducts } from "../src/lib/cartUtils.js";
+
+test("color selection prefers a matching photo, then a shared photo", () => {
+  const images = [{ color: "Be" }, { color: null }, { color: "Trắng" }];
+  assert.equal(imageIndexForColor(images, " TRẮNG "), 2);
+  assert.equal(imageIndexForColor(images, "Đen"), 1);
+  assert.equal(imageIndexForColor([{ color: "Be" }], "Đen"), -1);
+});
 
 test("cart count counts distinct products, not quantities or variants", () => {
   assert.equal(

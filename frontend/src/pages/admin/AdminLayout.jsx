@@ -12,17 +12,18 @@ import {
   BadgePercent,
   CreditCard,
 } from "lucide-react";
-import { Auth } from "./auth";
-import { Logo } from "./components/StoreUI";
-import { Dashboard } from "./pages/admin/Dashboard";
-import { ProductList } from "./pages/admin/ProductList";
-import { ProductEditor } from "./pages/admin/ProductEditor";
-import { Categories } from "./pages/admin/Categories";
-import { Customers } from "./pages/admin/Customers";
-import { Orders } from "./pages/admin/Orders";
-import { AdminInvoices } from "./pages/admin/Invoices";
-import { AdminPromotions } from "./pages/admin/Promotions";
-import { Payments } from "./pages/admin/Payments";
+import { Auth } from "../../contexts/storeContexts";
+import { Logo } from "../../components/StoreUI";
+import { Dashboard } from "./Dashboard";
+import { ProductList } from "./ProductList";
+import { ProductEditor } from "./ProductEditor";
+import { Categories } from "./Categories";
+import { Customers } from "./Customers";
+import { Orders } from "./Orders";
+import { AdminInvoices } from "./Invoices";
+import { AdminPromotions } from "./Promotions";
+import { Payments } from "./Payments";
+import { Returns } from "./Returns";
 export default function Admin() {
   const { user, logout } = useContext(Auth);
   return (
@@ -45,6 +46,9 @@ export default function Admin() {
           </NavLink>
           <NavLink to="/admin/invoices">
             <ReceiptText size={19} /> Hóa đơn nội bộ
+          </NavLink>
+          <NavLink to="/admin/returns">
+            <Package size={19} /> Đổi / trả hàng
           </NavLink>
           <NavLink to="/admin/promotions">
             <BadgePercent size={19} /> Khuyến mãi
@@ -82,6 +86,7 @@ export default function Admin() {
             <Route path="products/:id/edit" element={<ProductEditor />} />
             <Route path="orders" element={<Orders />} />
             <Route path="payments" element={<Payments />} />
+            <Route path="returns" element={<Returns />} />
             <Route path="invoices" element={<AdminInvoices />} />
             <Route path="invoices/:id" element={<AdminInvoices />} />
             <Route path="promotions" element={<AdminPromotions />} />

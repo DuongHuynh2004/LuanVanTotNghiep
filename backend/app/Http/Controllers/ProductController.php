@@ -4,15 +4,34 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Product;
-use App\Models\User;
+use App\Models\ProductVariant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class ProductController extends Controller
 {
+    public function filterOptions(): array
+    {
+        $variants = ProductVariant::query()->where('is_active', true)
+            ->whereHas('product', fn ($query) => $query->where('status', 'active'));
+
+        $sizeQuery = DB::table('product_variants as v')->join('products as p', 'p.id', '=', 'v.product_id')
+            ->where('v.is_active', true)->where('p.status', 'active')->whereNotNull('v.size')
+            ->select('p.name as product', 'v.size');
+        if (Category::isInstalled()) {
+            $sizeQuery->leftJoin('categories as c', 'c.id', '=', 'p.category_id')
+                ->addSelect('c.id as category_id', 'c.name as category');
+        }
+
+        return [
+            'size_options' => $sizeQuery->distinct()->orderBy('p.name')->get(),
+            'sizes' => (clone $variants)->whereNotNull('size')->distinct()->orderBy('size')->pluck('size'),
+            'colors' => (clone $variants)->whereNotNull('color')->distinct()->orderBy('color')->pluck('color'),
+        ];
+    }
+
     public function index(Request $request)
     {
         $query = Product::with(['images', 'variants'])->withSum('variants', 'stock');
@@ -27,6 +46,33 @@ class ProductController extends Controller
         }
         if (! $request->is('api/admin/*')) {
             $query->where('status', 'active')->with(['variants' => fn ($q) => $q->where('is_active', true)]);
+            $filters = $request->validate([
+                'size' => 'nullable|string|max:20',
+                'color' => 'nullable|string|max:50',
+                'in_stock' => 'nullable|in:1',
+                'sort' => 'nullable|in:newest,price_asc,price_desc',
+            ]);
+            if ($request->anyFilled(['size', 'color', 'in_stock'])) {
+                $query->whereHas('variants', function ($variants) use ($filters) {
+                    $variants->where('is_active', true);
+                    foreach (['size', 'color'] as $field) {
+                        if (isset($filters[$field])) {
+                            if ($field === 'size' && preg_match('/^free[\s-]*size$/i', trim($filters[$field]))) {
+                                $variants->whereRaw("LOWER(REPLACE(REPLACE(TRIM(size), ' ', ''), '-', '')) = ?", ['freesize']);
+                            } else {
+                                $variants->where($field, $filters[$field]);
+                            }
+                        }
+                    }
+                    if (isset($filters['in_stock'])) {
+                        $variants->where('stock', '>', 0);
+                    }
+                });
+            }
+            $sort = $filters['sort'] ?? 'newest';
+            if ($sort !== 'newest') {
+                $query->orderBy('price', $sort === 'price_asc' ? 'asc' : 'desc');
+            }
         } elseif ($request->filled('status')) {
             $query->where('status', $request->string('status')->toString());
         }
@@ -57,11 +103,20 @@ class ProductController extends Controller
         $data = $request->validate([
             ...$categoryRules,
             'name' => 'required|string|max:255',
-            'description' => 'nullable|string|max:20000', 'price' => 'required|numeric|min:0|max:9999999999.99', 'status' => 'required|in:active,inactive', 'has_size' => 'required|boolean', 'has_color' => 'required|boolean',
-            'variants' => 'required|array|min:1|max:100', 'variants.*.size' => 'nullable|string|max:20', 'variants.*.color' => 'nullable|string|max:50',
+            'description' => 'nullable|string|max:20000',
+            'price' => 'required|numeric|min:0|max:9999999999.99',
+            'status' => 'required|in:active,inactive',
+            'has_size' => 'required|boolean',
+            'has_color' => 'required|boolean',
+            'variants' => 'required|array|min:1|max:100',
+            'variants.*.size' => 'nullable|string|max:20',
+            'variants.*.color' => 'nullable|string|max:50',
             'variants.*.sku' => ['required', 'string', 'max:100', 'distinct:ignore_case', Rule::unique('product_variants', 'sku')->where(fn ($q) => $q->where('product_id', '!=', $product->id ?? 0))],
-            'variants.*.stock' => 'required|integer|min:0|max:4294967295', 'variants.*.is_active' => 'required|boolean',
-            'images' => 'present|array|max:12', 'images.*.image_path' => ['required', 'string', 'max:500', 'regex:~^(https?://[^\s]+|/storage/products/[a-zA-Z0-9._-]+)$~'],
+            'variants.*.stock' => 'required|integer|min:0|max:4294967295',
+            'variants.*.is_active' => 'required|boolean',
+            'images' => 'present|array|max:12',
+            'images.*.color' => 'nullable|string|max:50',
+            'images.*.image_path' => ['required', 'string', 'max:500', 'regex:~^(https?://[^\s]+|/storage/products/[a-zA-Z0-9._-]+)$~'],
         ]);
         $keys = [];
         foreach ($data['variants'] as &$variant) {
@@ -78,13 +133,25 @@ class ProductController extends Controller
         }
         unset($variant);
 
+        $colors = array_column($data['variants'], 'color');
+        foreach ($data['images'] as $index => $image) {
+            if (isset($image['color']) && ! in_array($image['color'], $colors, true)) {
+                throw ValidationException::withMessages(["images.$index.color" => 'Màu của ảnh phải thuộc danh sách màu sản phẩm.']);
+            }
+        }
+
         return DB::transaction(function () use ($data, $product) {
             $product->fill(collect($data)->except(['variants', 'images'])->all())->save();
             $product->variants()->delete();
             $product->variants()->createMany($data['variants']);
             $product->images()->delete();
             foreach ($data['images'] as $i => $image) {
-                $product->images()->create(['image_path' => $image['image_path'], 'is_primary' => $i === 0, 'sort_order' => $i]);
+                $product->images()->create([
+                    'image_path' => $image['image_path'],
+                    'color' => $image['color'] ?? null,
+                    'is_primary' => $i === 0,
+                    'sort_order' => $i,
+                ]);
             }
 
             return $product->load(['variants', 'images']);
@@ -104,131 +171,5 @@ class ProductController extends Controller
         $path = $request->file('image')->store('products', 'public');
 
         return ['image_path' => '/storage/'.$path];
-    }
-
-    public function dashboard(Request $request)
-    {
-        $data = $request->validate([
-            'period' => 'nullable|in:day,week,month,year',
-        ]);
-        $period = $data['period'] ?? 'week';
-        $ordersAvailable = collect([
-            'orders',
-            'order_items',
-            'order_status_histories',
-        ])->every(fn ($table) => Schema::hasTable($table));
-        $ordersPending = 0;
-        $ordersProcessing = 0;
-        $completedValue = 0.0;
-        $completedOrders = 0;
-        $recentOrders = collect();
-        $salesByBucket = collect();
-        $now = now();
-        $startDate = match ($period) {
-            'day' => $now->copy()->startOfDay(),
-            'week' => $now->copy()->startOfDay()->subDays(6),
-            'month' => $now->copy()->startOfDay()->subDays(29),
-            'year' => $now->copy()->startOfMonth()->subMonths(11),
-        };
-
-        if ($ordersAvailable) {
-            $ordersPending = DB::table('orders')->where('status', 'pending')->count();
-            $ordersProcessing = DB::table('orders')->where('status', 'processing')->count();
-            $completedOrdersQuery = DB::table('orders')
-                ->where('status', 'completed')
-                ->whereBetween('created_at', [$startDate, $now]);
-            $completedValue = (float) (clone $completedOrdersQuery)->sum('total');
-            $completedOrders = $completedOrdersQuery->count();
-            $recentOrders = DB::table('orders')
-                ->select('id', 'order_code', 'customer_name', 'total', 'status', 'created_at')
-                ->orderByDesc('created_at')
-                ->orderByDesc('id')
-                ->limit(6)
-                ->get();
-            $salesQuery = DB::table('orders')
-                ->where('status', 'completed')
-                ->whereBetween('created_at', [$startDate, $now]);
-
-            $salesByBucket = match ($period) {
-                'day' => $salesQuery
-                    ->selectRaw('FLOOR(HOUR(created_at) / 4) AS bucket, SUM(total) AS total')
-                    ->groupBy('bucket')
-                    ->pluck('total', 'bucket'),
-                'week' => $salesQuery
-                    ->selectRaw('DATE(created_at) AS bucket, SUM(total) AS total')
-                    ->groupBy('bucket')
-                    ->pluck('total', 'bucket'),
-                'month' => $salesQuery
-                    ->selectRaw('FLOOR(DATEDIFF(DATE(created_at), DATE(?)) / 6) AS bucket, SUM(total) AS total', [$startDate->toDateString()])
-                    ->groupBy('bucket')
-                    ->pluck('total', 'bucket'),
-                'year' => $salesQuery
-                    ->selectRaw("DATE_FORMAT(created_at, '%Y-%m') AS bucket, SUM(total) AS total")
-                    ->groupBy('bucket')
-                    ->pluck('total', 'bucket'),
-            };
-        }
-
-        $weekdays = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-        $salesChart = match ($period) {
-            'day' => collect(range(0, 5))->map(fn ($bucket) => [
-                'date' => $now->toDateString().'-'.$bucket,
-                'label' => str_pad((string) ($bucket * 4), 2, '0', STR_PAD_LEFT).'–'.str_pad((string) (($bucket + 1) * 4), 2, '0', STR_PAD_LEFT).'h',
-                'total' => (float) ($salesByBucket[$bucket] ?? 0),
-            ]),
-            'week' => collect(range(6, 0))->map(function ($daysAgo) use ($salesByBucket, $weekdays, $now) {
-                $date = $now->copy()->startOfDay()->subDays($daysAgo);
-                $dateKey = $date->toDateString();
-
-                return [
-                    'date' => $dateKey,
-                    'label' => $weekdays[$date->dayOfWeek],
-                    'total' => (float) ($salesByBucket[$dateKey] ?? 0),
-                ];
-            }),
-            'month' => collect(range(0, 4))->map(function ($bucket) use ($salesByBucket, $startDate, $now) {
-                $bucketStart = $startDate->copy()->addDays($bucket * 6);
-                $bucketEnd = $bucketStart->copy()->addDays(5)->min($now);
-
-                return [
-                    'date' => $bucketStart->toDateString(),
-                    'label' => $bucketStart->format('d/m').'–'.$bucketEnd->format('d/m'),
-                    'total' => (float) ($salesByBucket[$bucket] ?? 0),
-                ];
-            }),
-            'year' => collect(range(11, 0))->map(function ($monthsAgo) use ($salesByBucket, $now) {
-                $date = $now->copy()->startOfMonth()->subMonths($monthsAgo);
-                $dateKey = $date->format('Y-m');
-
-                return [
-                    'date' => $dateKey,
-                    'label' => $date->format('m/Y'),
-                    'total' => (float) ($salesByBucket[$dateKey] ?? 0),
-                ];
-            }),
-        };
-
-        return [
-            'products' => Product::count(),
-            'active' => Product::where('status', 'active')->count(),
-            'customers' => User::where('role', 'customer')->count(),
-            'stock' => (int) DB::table('product_variants')->sum('stock'),
-            'low_stock' => DB::table('product_variants')
-                ->join('products', 'products.id', '=', 'product_variants.product_id')
-                ->where('stock', '<=', 5)
-                ->select('products.name', 'product_variants.sku', 'product_variants.stock')
-                ->orderBy('stock')
-                ->limit(6)
-                ->get(),
-            'recent' => Product::with('images')->latest()->limit(5)->get(),
-            'orders_available' => $ordersAvailable,
-            'orders_pending' => $ordersPending,
-            'orders_processing' => $ordersProcessing,
-            'completed_orders' => $completedOrders,
-            'completed_value' => $completedValue,
-            'period' => $period,
-            'sales_chart' => $salesChart,
-            'recent_orders' => $recentOrders,
-        ];
     }
 }

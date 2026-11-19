@@ -1,62 +1,21 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Plus, Save, ArrowLeft, Upload, X } from "lucide-react";
-import { api } from "../../api";
+import { Plus, Save, ArrowLeft, X } from "lucide-react";
+import { api } from "../../lib/api";
 import { Notice, Field } from "../../components/StoreUI";
 
-export const emptyVariant = () => ({
-  size: "",
-  color: "",
-  sku: "",
-  stock: 0,
-  is_active: true,
-});
-
-const uniqueValues = (values) => [
-  ...new Map(
-    values
-      .filter(Boolean)
-      .map((value) => [value.trim().toLocaleLowerCase(), value.trim()]),
-  ).values(),
-];
-
-const variantKey = (variant) =>
-  JSON.stringify([variant.size || "", variant.color || ""]);
-
-const skuPart = (value) =>
-  String(value || "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[đĐ]/g, "D")
-    .replace(/[^a-zA-Z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-    .toUpperCase() || "X";
-
-const suggestedSku = (product, size, color) =>
-  [
-    product.id ? `P${product.id}` : skuPart(product.name).slice(0, 40),
-    size && skuPart(size),
-    color && skuPart(color),
-  ]
-    .filter(Boolean)
-    .join("-")
-    .slice(0, 100);
-
-export const blank = () => ({
-  name: "",
-  description: "",
-  price: "",
-  status: "active",
-  has_size: true,
-  has_color: true,
-  variants: [],
-  images: [],
-});
+import { ProductImagesPanel } from "./ProductImagesPanel";
+import {
+  buildVariants,
+  createProductForm,
+  uniqueValues,
+  variantKey,
+} from "./productVariants";
 
 export function ProductEditor() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [form, setForm] = useState(blank);
+  const [form, setForm] = useState(createProductForm);
   const [loading, setLoading] = useState(!!id);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -85,7 +44,7 @@ export function ProductEditor() {
         .catch((e) => setError(e.message))
         .finally(() => setLoading(false));
   }, [id]);
-  const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
+  const setField = (key, value) => setForm((f) => ({ ...f, [key]: value }));
   const changeVariant = (i, key, value) =>
     setForm((f) => ({
       ...f,
@@ -144,30 +103,7 @@ export function ProductEditor() {
       setError("Tối đa 100 tổ hợp cho mỗi sản phẩm.");
       return;
     }
-    const existing = new Map(
-      form.variants.map((variant) => [variantKey(variant), variant]),
-    );
-    const usedSkus = new Set();
-    const nextVariants = (form.has_size ? sizes : [""]).flatMap((size) =>
-      (form.has_color ? colors : [""]).map((color) => {
-        const previous = existing.get(variantKey({ size, color }));
-        const variant = previous || {
-          ...emptyVariant(),
-          size,
-          color,
-          sku: suggestedSku(form, size, color),
-        };
-        let sku = variant.sku;
-        let suffix = 2;
-        while (usedSkus.has(sku.toLocaleLowerCase())) {
-          const suffixText = `-${suffix++}`;
-          sku = `${variant.sku.slice(0, 100 - suffixText.length)}${suffixText}`;
-        }
-        usedSkus.add(sku.toLocaleLowerCase());
-        return { ...variant, size, color, sku };
-      }),
-    );
-    set("variants", nextVariants);
+    setField("variants", buildVariants(form, sizes, colors));
     setVariantsDirty(false);
     setError("");
   };
@@ -177,7 +113,7 @@ export function ProductEditor() {
       setError("Tồn kho phải là số nguyên từ 0 đến 4294967295.");
       return;
     }
-    set(
+    setField(
       "variants",
       form.variants.map((variant) => ({ ...variant, stock })),
     );
@@ -202,7 +138,16 @@ export function ProductEditor() {
     try {
       await api("/admin/products" + (id ? "/" + id : ""), {
         method: id ? "PUT" : "POST",
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          ...form,
+          images: form.images.map((image) => ({
+            ...image,
+            color:
+              form.has_color && colors.includes(image.color)
+                ? image.color
+                : null,
+          })),
+        }),
       });
       navigate("/admin/products");
     } catch (e) {
@@ -256,14 +201,14 @@ export function ProductEditor() {
               required
               value={form.name}
               maxLength={255}
-              onChange={(e) => set("name", e.target.value)}
+              onChange={(e) => setField("name", e.target.value)}
             />
             <label className="field">
               Mô tả
               <textarea
                 rows={5}
                 value={form.description || ""}
-                onChange={(e) => set("description", e.target.value)}
+                onChange={(e) => setField("description", e.target.value)}
                 maxLength={20000}
               />
             </label>
@@ -273,7 +218,7 @@ export function ProductEditor() {
                 <select
                   value={form.category_id ?? ""}
                   onChange={(e) =>
-                    set(
+                    setField(
                       "category_id",
                       e.target.value ? Number(e.target.value) : null,
                     )
@@ -305,13 +250,13 @@ export function ProductEditor() {
                 max="9999999999.99"
                 required
                 value={form.price}
-                onChange={(e) => set("price", e.target.value)}
+                onChange={(e) => setField("price", e.target.value)}
               />
               <label className="field">
                 Trạng thái
                 <select
                   value={form.status}
-                  onChange={(e) => set("status", e.target.value)}
+                  onChange={(e) => setField("status", e.target.value)}
                 >
                   <option value="active">Đang hiển thị</option>
                   <option value="inactive">Đã ẩn</option>
@@ -329,7 +274,7 @@ export function ProductEditor() {
                   type="checkbox"
                   checked={!!form.has_size}
                   onChange={(e) => {
-                    set("has_size", e.target.checked);
+                    setField("has_size", e.target.checked);
                     setVariantsDirty(true);
                   }}
                 />{" "}
@@ -340,7 +285,7 @@ export function ProductEditor() {
                   type="checkbox"
                   checked={!!form.has_color}
                   onChange={(e) => {
-                    set("has_color", e.target.checked);
+                    setField("has_color", e.target.checked);
                     setVariantsDirty(true);
                   }}
                 />{" "}
@@ -542,78 +487,13 @@ export function ProductEditor() {
           </section>
         </div>
         <div className="editor-sidebar">
-          <section className="panel image-panel">
-            <h3>Hình ảnh sản phẩm</h3>
-            <p className="muted">
-              Ảnh đầu tiên là ảnh đại diện. JPG, PNG, WebP; tối đa 5 MB/ảnh, 12
-              ảnh/sản phẩm.
-            </p>
-            <label className="upload-box">
-              <Upload size={25} />
-              <b>{uploading ? "Đang tải ảnh…" : "Chọn ảnh từ máy"}</b>
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                multiple
-                disabled={uploading}
-                onChange={upload}
-              />
-            </label>
-            {form.images.map((im, i) => (
-              <div className="image-editor" key={i}>
-                <img src={im.image_path} alt={"Ảnh " + (i + 1)} />
-                <Field
-                  label={i === 0 ? "Ảnh đại diện" : "Ảnh " + (i + 1)}
-                  value={im.image_path}
-                  required
-                  onChange={(e) =>
-                    set(
-                      "images",
-                      form.images.map((v, n) =>
-                        n === i ? { ...v, image_path: e.target.value } : v,
-                      ),
-                    )
-                  }
-                />
-                <div className="actions">
-                  {i > 0 && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        set("images", [
-                          im,
-                          ...form.images.filter((_, n) => n !== i),
-                        ])
-                      }
-                    >
-                      Đặt làm đại diện
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      set(
-                        "images",
-                        form.images.filter((_, n) => n !== i),
-                      )
-                    }
-                  >
-                    Xóa ảnh
-                  </button>
-                </div>
-              </div>
-            ))}
-            <button
-              className="text-link"
-              type="button"
-              disabled={form.images.length >= 12}
-              onClick={() =>
-                set("images", [...form.images, { image_path: "" }])
-              }
-            >
-              <Plus size={16} /> Thêm ảnh bằng URL
-            </button>
-          </section>
+          <ProductImagesPanel
+            images={form.images}
+            colors={form.has_color ? colors : []}
+            onChange={(images) => setField("images", images)}
+            uploading={uploading}
+            onUpload={upload}
+          />
           <div className="editor-save">
             <button
               type="submit"

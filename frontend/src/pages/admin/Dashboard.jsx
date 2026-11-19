@@ -9,16 +9,11 @@ import {
   Package,
   Users,
 } from "lucide-react";
-import { api, money } from "../../api";
+import { api } from "../../lib/api";
+import { money } from "../../lib/money";
 import { Notice, ProductImage } from "../../components/StoreUI";
 
-const orderStatuses = {
-  pending: "Chờ xử lý",
-  processing: "Đang xử lý",
-  shipped: "Đang giao",
-  completed: "Hoàn tất",
-  cancelled: "Đã hủy",
-};
+import { orderStatusLabel } from "../../lib/orderStatus";
 
 const revenuePeriods = [
   { value: "day", label: "1 ngày" },
@@ -269,13 +264,21 @@ export function Dashboard() {
               </div>
               {data.low_stock.length ? (
                 data.low_stock.map((variant) => (
-                  <div className="stock-row" key={variant.sku}>
+                  <Link
+                    className="stock-row"
+                    key={variant.sku}
+                    to={
+                      variant.status === "active"
+                        ? `/san-pham/${variant.product_id}`
+                        : `/admin/products/${variant.product_id}/edit`
+                    }
+                  >
                     <div>
                       <b>{variant.name}</b>
                       <small>{variant.sku}</small>
                     </div>
                     <span className="stock-level">Còn {variant.stock}</span>
-                  </div>
+                  </Link>
                 ))
               ) : (
                 <div className="empty dashboard-empty">
@@ -324,7 +327,7 @@ export function Dashboard() {
                           <td>{money(order.total)}</td>
                           <td>
                             <span className={"badge " + order.status}>
-                              {orderStatuses[order.status] || order.status}
+                              {orderStatusLabel(order.status)}
                             </span>
                           </td>
                           <td>{dateLabel(order.created_at)}</td>

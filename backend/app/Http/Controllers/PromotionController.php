@@ -3,11 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Promotion;
+use App\Services\PromotionService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 class PromotionController extends Controller
 {
@@ -30,14 +29,14 @@ class PromotionController extends Controller
             ]);
     }
 
-    public function validateCode(Request $request)
+    public function validateCode(Request $request, PromotionService $promotions)
     {
         $this->ensurePromotionTables();
         $data = $request->validate([
             'code' => 'required|string|max:40',
             'subtotal' => 'required|numeric|min:0|max:9999999999.99',
         ]);
-        $promotion = $this->findUsablePromotion(
+        $promotion = $promotions->findUsablePromotion(
             strtoupper(trim($data['code'])),
             (float) $data['subtotal'],
             (int) $request->user()->id,
@@ -46,7 +45,7 @@ class PromotionController extends Controller
         return [
             'code' => $promotion->code,
             'discount_percent' => (float) $promotion->discount_percent,
-            'discount_amount' => $this->discount($promotion, (float) $data['subtotal']),
+            'discount_amount' => $promotions->discount($promotion, (float) $data['subtotal']),
         ];
     }
 
@@ -125,48 +124,6 @@ class PromotionController extends Controller
         return $record->fresh()->loadCount([
             'redemptions' => fn ($query) => $query->whereNull('reversed_at'),
         ]);
-    }
-
-    public function findUsablePromotion(string $code, float $subtotal, int $userId, bool $lock = false): Promotion
-    {
-        $query = Promotion::query()->where('code', $code);
-        if ($lock) {
-            $query->lockForUpdate();
-        }
-        $promotion = $query->first();
-
-        if (! $promotion || ! $promotion->is_active
-            || now()->lt($promotion->starts_at)
-            || now()->gte($promotion->ends_at)) {
-            throw ValidationException::withMessages([
-                'promotion_code' => 'Mã khuyến mãi không hợp lệ hoặc đã hết hạn.',
-            ]);
-        }
-        if ($subtotal < (float) $promotion->minimum_subtotal) {
-            throw ValidationException::withMessages([
-                'promotion_code' => 'Đơn hàng chưa đạt giá trị tối thiểu của mã khuyến mãi.',
-            ]);
-        }
-        $redemptions = DB::table('promotion_redemptions')
-            ->where('promotion_id', $promotion->id)
-            ->where('user_id', $userId)
-            ->whereNull('reversed_at')
-            ->count();
-        if ($redemptions >= $promotion->per_customer_limit) {
-            throw ValidationException::withMessages([
-                'promotion_code' => 'Bạn đã sử dụng hết số lần cho phép của mã này.',
-            ]);
-        }
-
-        return $promotion;
-    }
-
-    public function discount(Promotion $promotion, float $subtotal): float
-    {
-        return min(
-            $subtotal,
-            round($subtotal * (float) $promotion->discount_percent / 100, 2),
-        );
     }
 
     private function ensurePromotionTables(): void
