@@ -1,7 +1,0 @@
-# Keep the catalog images referenced by the SQL dump. Ignore new uploads.
-*
-!.gitignore
-!lvtn-*.png
-!lvtn-*.webp
-!RUAbNzUDHP5Fm4eWrpA1gdSgFlMHnmtO3IXEMowo.png
-!XhXyqS0Rt9LN3s1YF5YUzDvCdyat1JRhJki0FV4l.png
